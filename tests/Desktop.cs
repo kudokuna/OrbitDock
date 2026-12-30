@@ -40,6 +40,25 @@ partial class Dock {
     cfg.Fx.Theme=theme;Refresh(false);await Task.Delay(85);Sample(this,L.T(theme));
     Require(applied==theme&&classic==retro.Contains(theme),"Built-in "+theme);
    }
+   cfg.Fx.Theme=modern[0];Refresh(false);
+   string skinDir=System.IO.Path.Combine(userSkins,"Local sample");
+   Directory.CreateDirectory(skinDir);
+   File.Copy("Хром.png",System.IO.Path.Combine(skinDir,"panel.png"));
+   File.WriteAllText(System.IO.Path.Combine(skinDir,"background.ini"),"[Background]\nImage=panel.png\nLeftMargin=10\nRightMargin=10\nTopMargin=6\nBottomMargin=6");
+   Options();
+   var settingsTabs=(TabControl)((DockPanel)prefs.Content).Children[2];
+   settingsTabs.SelectedIndex=4;
+   var stylePage=(StackPanel)((ScrollViewer)((TabItem)settingsTabs.SelectedItem).Content).Content;
+   var buttons=(StackPanel)stylePage.Children[0];
+   ((Button)buttons.Children[1]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   Require(settingsTabs.Items.Count==7&&settingsTabs.SelectedIndex==4,"Reload skins in place");
+   stylePage=(StackPanel)((ScrollViewer)((TabItem)settingsTabs.SelectedItem).Content).Content;
+   var choices=stylePage.Children.OfType<ComboBox>().First();
+   choices.SelectedIndex=Array.IndexOf(themes,localPrefix+"Local sample");
+   await Task.Delay(130);
+   Require(panel.parts!=null&&divider==null&&applied==localPrefix+"Local sample","Load local skin without separator");
+   prefs.Close();
+   Require(!classic&&applied==modern[0],"Cancel local skin");
    var destination=new TextBox();
    if(Directory.Exists(System.IO.Path.Combine(old,"Icons"))){
    var timer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(120)};

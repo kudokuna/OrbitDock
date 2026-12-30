@@ -104,7 +104,19 @@ partial class Dock {
  static string[] modern={"Графит","Лёд","Северное сияние","Лаванда","Уголь"};
  static string[] retro={"Хром","Полуночное стекло","Орех"};
  static string skins{get{return Path.Combine(old,"Skins");}}
- string[] themes=modern.Concat(retro).Concat(Directory.Exists(skins)?Directory.GetDirectories(skins).Select(x=>"RocketDock · "+Path.GetFileName(x)).OrderBy(x=>x):Enumerable.Empty<string>()).ToArray();
+ const string rocketPrefix="RocketDock · ";
+ const string localPrefix="OrbitDock · ";
+ static string userSkins{get{return Path.Combine(home,"Skins");}}
+ static IEnumerable<string> InstalledThemes(string folder,string prefix){
+  try{
+   return Directory.GetDirectories(folder).Where(x=>File.Exists(Path.Combine(x,"background.ini")))
+    .Select(x=>prefix+Path.GetFileName(x)).OrderBy(x=>x).ToArray();
+  }catch(IOException){return new string[0];}catch(UnauthorizedAccessException){return new string[0];}
+ }
+ static string[] AllThemes(){
+  return modern.Concat(retro).Concat(InstalledThemes(userSkins,localPrefix)).Concat(InstalledThemes(skins,rocketPrefix)).ToArray();
+ }
+ string[] themes=AllThemes();
  string applied;
  BitmapSource divider;
  DispatcherTimer clock=new DispatcherTimer{Interval=TimeSpan.FromSeconds(30)};
@@ -116,9 +128,16 @@ partial class Dock {
   string name=ThemeAt(DateTime.Now.Hour);
   if(name==applied)return;
   applied=name;panel.vintage=0;divider=null;panel.Load(null);
-  if(name.StartsWith("RocketDock · ")&&themes.Contains(name)){
-   var dir=Path.Combine(skins,name.Substring("RocketDock · ".Length));
-   try{panel.Load(dir);divider=SkinPanel.Read(dir,SkinPanel.Ini(dir,"separator"));return;}
+  bool local=name.StartsWith(localPrefix,StringComparison.Ordinal);
+  if((local||name.StartsWith(rocketPrefix,StringComparison.Ordinal))&&themes.Contains(name)){
+   var dir=Path.Combine(local?userSkins:skins,name.Substring((local?localPrefix:rocketPrefix).Length));
+   try{
+    panel.Load(dir);
+    if(File.Exists(Path.Combine(dir,"separator.ini"))){
+     try{divider=SkinPanel.Read(dir,SkinPanel.Ini(dir,"separator"));}catch(Exception error){System.Diagnostics.Debug.WriteLine(error.Message);}
+    }
+    return;
+   }
    catch(Exception){panel.Load(null);}
   }
   panel.vintage=Array.IndexOf(retro,name)+1;
@@ -134,7 +153,20 @@ partial class Dock {
   return new Image{Source=divider,Width=Math.Min(12,divider.PixelWidth),Height=size,Stretch=Stretch.Fill};
  }
  void SkinControls(TabControl tabs){
+  themes=AllThemes();
   var p=Page(tabs,L.T("Стиль"));
+  var buttons=new StackPanel{Orientation=Orientation.Horizontal};
+  buttons.Children.Add(Btn(L.T("Папка тем"),()=>{
+   try{Directory.CreateDirectory(userSkins);System.Diagnostics.Process.Start(explorer,"\""+userSkins+"\"");}
+   catch(Exception ex){MessageBox.Show(ex.Message,"OrbitDock");}
+  }));
+  buttons.Children.Add(Btn(L.T("Обновить темы"),()=>{
+   applied=null;int selected=tabs.SelectedIndex;tabs.Items.RemoveAt(selected);
+   int at=tabs.Items.Count;SkinControls(tabs);
+   var page=(TabItem)tabs.Items[at];tabs.Items.RemoveAt(at);tabs.Items.Insert(selected,page);
+   tabs.SelectedItem=page;Refresh(false);
+  }));
+  p.Children.Add(buttons);
   Choice(p,L.T("Тема панели"),themes.Select(L.T).ToArray(),Math.Max(0,Array.IndexOf(themes,fx.Theme)),v=>fx.Theme=themes[v]);
   Range(p,L.T("Непрозрачность фона"),0,100,1,fx.Glass," %",v=>{fx.Glass=v;Skin();});
   Range(p,L.T("Непрозрачность значков"),10,100,1,fx.Icons," %",v=>{fx.Icons=v;Refresh(false);});

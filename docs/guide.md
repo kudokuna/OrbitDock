@@ -75,3 +75,20 @@ The Recycle Bin has separate selectors for its empty and full states. On a porta
 ## Minimized windows
 
 Enable **General → Show minimized windows on the dock** and **Show window thumbnails**. Drag a thumbnail between shortcuts to change its position. Click to restore the window. Dragging a thumbnail off the dock leaves the window open. Hold Ctrl as you minimize to skip the dock once. Ctrl+Alt+Shift toggles a persistent exclusion. Clear exclusions on the General page to restore eligibility.
+
+## Add a local skin
+
+In **Style**, click **Open skins folder**. Make one subfolder per theme, put its images and INI files directly inside that folder, then choose **Reload themes**. Select the new entry under **Dock theme**. Cancel restores the previous theme. Save keeps your choice. The folder is under %LOCALAPPDATA%\OrbitDock\Skins for a normal installation and beside the executable under Skins for a portable profile.
+
+For a minimal background.ini, use a PNG that has fixed corners and a stretchable center.
+
+```ini
+[Background]
+Image=panel.png
+LeftMargin=8
+RightMargin=8
+TopMargin=8
+BottomMargin=8
+```
+
+An optional separator.ini can specify a second image under [Separator] with Image=separator.png. The default divider appears when this file is missing.

@@ -12,6 +12,8 @@ internal static class L {
   return English&&text!=null&&translations.TryGetValue(text,out value)?value:text;
  }
  static readonly Dictionary<string,string> translations=new Dictionary<string,string>(StringComparer.Ordinal){
+  {"Папка тем","Open skins folder"},
+  {"Обновить темы","Reload themes"},
   {"Библиотека…","Library…"},
   {"Библиотека значков","Icon library"},
   {"Убрать папку из списка","Remove folder from list"},
