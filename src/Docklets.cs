@@ -13,7 +13,7 @@ using System.Windows.Threading;
 using System.Runtime.InteropServices;
 partial class Dock {
  static readonly string hostExe=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Bridge.exe");
- static readonly string plugins=Path.Combine(old,"Docklets");
+ static string plugins{get{return Path.Combine(old,"Docklets");}}
  [DllImport("user32.dll")]static extern bool PostMessage(IntPtr h,int msg,int w,int l);
  class Plugin:IDisposable{
   public WriteableBitmap frame=new WriteableBitmap(128,128,96,96,PixelFormats.Pbgra32,null);
@@ -40,7 +40,7 @@ partial class Dock {
    if(h!=IntPtr.Zero&&GetWindowThreadProcessId(h,out owner)!=0&&owner==child.Id)PostMessage(h,command<0?16:0x8029,Math.Max(0,command),0);
   }
   public void Read(Dock dock){
-   if(error==null&&child!=null&&child.HasExited)error="Доклет остановлен. Перезапустите его через меню.";
+   if(error==null&&child!=null&&child.HasExited)error=L.T("Доклет остановлен. Перезапустите его через меню.");
    if(error!=null){if(tile!=null){tile.ToolTip=error;tile.Opacity=.45;}return;}
    if(view==null||tile==null)return;
    int v=view.ReadInt32(0);if(v==seq||(v&1)!=0)return;
@@ -71,11 +71,11 @@ partial class Dock {
   }
  }
  void PluginMenu(MenuItem add,int at){
-  var menu=new MenuItem{Header="Доклеты"};
+  var menu=new MenuItem{Header=L.T("Доклеты")};
   foreach(var dll in LocalModules()){
    string name=Path.GetFileNameWithoutExtension(dll);
    menu.Items.Add(ActionItem(name,()=>{
-    if(!dll.Equals(@"Docklets\RocketClock\RocketClock.dll",StringComparison.OrdinalIgnoreCase)&&MessageBox.Show("Запустить "+dll+" с правами текущего пользователя? Выбирайте только доверенные модули.","OrbitDock",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+    if(!dll.Equals(@"Docklets\RocketClock\RocketClock.dll",StringComparison.OrdinalIgnoreCase)&&MessageBox.Show(L.T("Запустить ")+dll+L.T(" с правами текущего пользователя? Выбирайте только доверенные модули."),"OrbitDock",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
     allowed.Add(dll);Add(new Item{Name=name,Special="plugin",Module=dll,Key=Guid.NewGuid().ToString("N")},at);
    }));
   }
@@ -84,9 +84,9 @@ partial class Dock {
  HashSet<string> allowed=new HashSet<string>(StringComparer.OrdinalIgnoreCase){@"Docklets\RocketClock\RocketClock.dll"};
  void PluginActions(ContextMenu m,Item i){
   if(i==null||i.Special!="plugin")return;
-  m.Items.Add(ActionItem("Настроить доклет…",()=>SendToPlugin(i,1)));
-  m.Items.Add(ActionItem("Перезапустить доклет",()=>{
-   if(!allowed.Contains(i.Module)&&MessageBox.Show("Запустить "+i.Module+"?","OrbitDock",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+  m.Items.Add(ActionItem(L.T("Настроить доклет…"),()=>SendToPlugin(i,1)));
+  m.Items.Add(ActionItem(L.T("Перезапустить доклет"),()=>{
+   if(!allowed.Contains(i.Module)&&MessageBox.Show(L.T("Запустить ")+i.Module+"?","OrbitDock",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
    allowed.Add(i.Module);StopPlugin(i);Refresh(false);
   }));
  }

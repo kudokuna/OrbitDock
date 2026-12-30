@@ -42,12 +42,12 @@ partial class Dock {
   ToolTipService.SetHorizontalOffset(tile,!vertical?0:side==2?extra:-extra);
  }
  void Captions(TabControl tabs){
-  var p=Page(tabs,"Подписи");
-  var sample=new Border{Height=74,Background=Paint("#59677D"),CornerRadius=new CornerRadius(8),Child=Caption("Предпросмотр")};
+  var p=Page(tabs,L.T("Подписи"));
+  var sample=new Border{Height=74,Background=Paint("#59677D"),CornerRadius=new CornerRadius(8),Child=Caption(L.T("Предпросмотр"))};
   p.Children.Add(sample);
-  Action paint=()=>{sample.Child=Caption("Предпросмотр");Refresh(false);};
-  Toggle(p,"Показывать названия значков",fx.Labels,v=>fx.Labels=v);
-  var font=Btn(fx.Font+" · "+fx.FontSize+" пкс",()=>{});font.Margin=new Thickness(0,12,0,12);
+  Action paint=()=>{sample.Child=Caption(L.T("Предпросмотр"));Refresh(false);};
+  Toggle(p,L.T("Показывать названия значков"),fx.Labels,v=>fx.Labels=v);
+  var font=Btn(fx.Font+" · "+fx.FontSize+L.T(" пкс"),()=>{});font.Margin=new Thickness(0,12,0,12);
   font.Click+=(s,e)=>{
    using(var d=new System.Windows.Forms.FontDialog()){
     d.MinSize=7;d.MaxSize=36;d.ShowColor=true;d.FontMustExist=true;d.ShowEffects=false;
@@ -55,7 +55,7 @@ partial class Dock {
     d.Color=System.Drawing.ColorTranslator.FromHtml(fx.Ink);
     if(d.ShowDialog()!=System.Windows.Forms.DialogResult.OK)return;
     fx.Font=d.Font.Name;fx.FontSize=(int)Math.Round(d.Font.SizeInPoints/0.75);fx.Bold=d.Font.Bold;fx.Italic=d.Font.Italic;
-    font.Content=fx.Font+" · "+fx.FontSize+" пкс";paint();
+    font.Content=fx.Font+" · "+fx.FontSize+L.T(" пкс");paint();
    }
   };p.Children.Add(font);
   var swatches=new UniformGrid{Columns=3};p.Children.Add(swatches);
@@ -65,9 +65,9 @@ partial class Dock {
     if(d.ShowDialog()==System.Windows.Forms.DialogResult.OK){set("#"+(d.Color.ToArgb()&0xffffff).ToString("X6"));b.BorderBrush=Paint(get());paint();}
    }};swatches.Children.Add(b);
   };
-  color("Текст",()=>fx.Ink,v=>fx.Ink=v);color("Обводка",()=>fx.Stroke,v=>fx.Stroke=v);color("Тень",()=>fx.Shade,v=>fx.Shade=v);
-  Range(p,"Непрозрачность обводки",0,100,1,fx.StrokeAlpha," %",v=>{fx.StrokeAlpha=v;paint();});
-  Range(p,"Непрозрачность тени",0,100,1,fx.ShadeAlpha," %",v=>{fx.ShadeAlpha=v;paint();});
+  color(L.T("Текст"),()=>fx.Ink,v=>fx.Ink=v);color(L.T("Обводка"),()=>fx.Stroke,v=>fx.Stroke=v);color(L.T("Тень"),()=>fx.Shade,v=>fx.Shade=v);
+  Range(p,L.T("Непрозрачность обводки"),0,100,1,fx.StrokeAlpha," %",v=>{fx.StrokeAlpha=v;paint();});
+  Range(p,L.T("Непрозрачность тени"),0,100,1,fx.ShadeAlpha," %",v=>{fx.ShadeAlpha=v;paint();});
  }
  [DllImport("user32.dll")]static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int w,int height,uint flags);
  readonly Stopwatch raiseTime=new Stopwatch();

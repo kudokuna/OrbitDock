@@ -7,7 +7,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows;
 partial class Dock {
- static string localHome=home;
+ static string localHome=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OrbitDock");
  static string portableFile=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Settings.ini");
  bool requestedPortable;
  static bool Portable{get{return string.Equals(file,portableFile,StringComparison.OrdinalIgnoreCase);}}
@@ -61,7 +61,7 @@ partial class Dock {
     int n=line.IndexOf('=');data[section+"/"+line.Substring(0,n).Trim()]=line.Substring(n+1);
    }
   }
-  if(!data.ContainsKey("OrbitDock/Format")||data["OrbitDock/Format"]!="1")throw new InvalidDataException("Неизвестный формат Settings.ini. Исходный файл сохранён.");
+  if(!data.ContainsKey("OrbitDock/Format")||data["OrbitDock/Format"]!="1")throw new InvalidDataException(L.T("Неизвестный формат Settings.ini. Исходный файл сохранён."));
   string preset;
   if(data.TryGetValue("OrbitDock/Preset",out preset)&&preset=="Starter"&&!data.ContainsKey("OrbitDock/Items"))return Starter();
   var c=Parse<Settings>(data,"Panel");c.Fx=Parse<Effects>(data,"Effects");
@@ -83,14 +83,14 @@ partial class Dock {
  }
  bool Save(){
   try{Persist(cfg);return true;}
-  catch(Exception ex){MessageBox.Show("Не удалось сохранить настройки. "+ex.Message,"OrbitDock");return false;}
+  catch(Exception ex){MessageBox.Show(L.T("Не удалось сохранить настройки. ")+ex.Message,"OrbitDock");return false;}
  }
  bool SwitchProfile(){
   if(requestedPortable==Portable)return true;
-  if(picking){MessageBox.Show("Сначала закройте окно выбора приложения.");return false;}
+  if(picking){MessageBox.Show(L.T("Сначала закройте окно выбора приложения."));return false;}
   string before=file,prevHome=home;
   try{
-   if(requestedPortable&&File.Exists(portableFile))throw new IOException("Settings.ini уже существует рядом с программой.");
+   if(requestedPortable&&File.Exists(portableFile))throw new IOException(L.T("Settings.ini уже существует рядом с программой."));
    home=requestedPortable?Path.GetDirectoryName(portableFile):localHome;
    Directory.CreateDirectory(home);file=requestedPortable?portableFile:Path.Combine(home,"dock.xml");
    Settings copy;

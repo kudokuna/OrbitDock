@@ -30,12 +30,12 @@ partial class Dock{
  void SpecialMenu(ContextMenu m,Item i){
   if(i==null||i.Sep||!i.Actions)return;
   if(i.Special=="bin"){
-   m.Items.Add(ActionItem("Открыть Корзину",()=>Run(i)));
-   m.Items.Add(ActionItem("Очистить Корзину…",()=>{SHEmptyRecycleBin(hwnd,null,0);ReadBin();}));
+   m.Items.Add(ActionItem(L.T("Открыть Корзину"),()=>Run(i)));
+   m.Items.Add(ActionItem(L.T("Очистить Корзину…"),()=>{SHEmptyRecycleBin(hwnd,null,0);ReadBin();}));
   }else if(i.Target!=""&&!i.Target.StartsWith("::")&&i.Target!="ms-settings:"){
-   m.Items.Add(ActionItem("Показать в проводнике",()=>{try{Process.Start(explorer,"/select,\""+i.Target+"\"");}catch(Exception ex){MessageBox.Show(ex.Message);}}));
+   m.Items.Add(ActionItem(L.T("Показать в проводнике"),()=>{try{Process.Start(explorer,"/select,\""+i.Target+"\"");}catch(Exception ex){MessageBox.Show(ex.Message);}}));
    if(i.Target.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))
-    m.Items.Add(ActionItem("Открыть новый экземпляр",()=>{var copy=i.Copy();copy.ForceNew=true;Run(copy);}));
+    m.Items.Add(ActionItem(L.T("Открыть новый экземпляр"),()=>{var copy=i.Copy();copy.ForceNew=true;Run(copy);}));
   }
  }
  bool CanMove{get{return !cfg.Locked||(Keyboard.Modifiers&ModifierKeys.Control)!=0;}}
@@ -53,7 +53,7 @@ partial class Dock{
   }finally{dragging=false;}
  }
  static bool AppTarget(Item i){return i!=null&&i.Target.EndsWith(".exe",StringComparison.OrdinalIgnoreCase);}
- static bool Handles(Item i){return i!=null&&!i.Sep&&(i.Special=="bin"||AppTarget(i)||Directory.Exists(i.Target));}
+ static bool Handles(Item i){return i!=null&&i.Window==IntPtr.Zero&&!i.Sep&&(i.Special=="bin"||AppTarget(i)||Directory.Exists(i.Target));}
  void PinPaths(string[] paths,int index){
   if(!CanMove||paths.Length==0)return;
   Remember();
@@ -69,9 +69,9 @@ partial class Dock{
  void DropPaths(Item i,string[] paths){
   try{
    if(i.Special=="bin"){
-    if(MessageBox.Show("Переместить в Корзину? Выбрано объектов: "+paths.Length+"\n"+string.Join("\n",paths.Take(4)),"OrbitDock",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+    if(MessageBox.Show(L.T("Переместить в Корзину? Выбрано объектов: ")+paths.Length+"\n"+string.Join("\n",paths.Take(4)),"OrbitDock",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
     foreach(var p in paths){
-     if(p.StartsWith(@"\\")||Path.GetPathRoot(p)==p||new DriveInfo(Path.GetPathRoot(p)).DriveType!=DriveType.Fixed)throw new IOException("Для этого диска перемещение в Корзину недоступно.");
+     if(p.StartsWith(@"\\")||Path.GetPathRoot(p)==p||new DriveInfo(Path.GetPathRoot(p)).DriveType!=DriveType.Fixed)throw new IOException(L.T("Для этого диска перемещение в Корзину недоступно."));
      if(Directory.Exists(p))FileSystem.DeleteDirectory(p,UIOption.AllDialogs,RecycleOption.SendToRecycleBin,UICancelOption.ThrowException);
      else FileSystem.DeleteFile(p,UIOption.AllDialogs,RecycleOption.SendToRecycleBin,UICancelOption.ThrowException);
     }
@@ -99,15 +99,17 @@ partial class Dock{
   };
   b.DragLeave+=(s,e)=>b.BorderThickness=new Thickness(0);
   b.Drop+=(s,e)=>{
+   if(dragging&&movingWindow!=IntPtr.Zero){b.BorderThickness=new Thickness(0);e.Handled=true;MoveMini(movingWindow,b);return;}
    int idx=i==null?cfg.Items.Count:cfg.Items.IndexOf(i);
+   if(idx<0)idx=row.Children.OfType<Border>().TakeWhile(t=>t!=b).Count(t=>t.Tag is Item&&cfg.Items.Contains((Item)t.Tag));
    bool center=Math.Abs(e.GetPosition(b).X-b.ActualWidth/2)<Math.Max(6,b.ActualWidth*.27);
    b.BorderThickness=new Thickness(0);e.Handled=true;
    if(e.Data.GetDataPresent(DataFormats.FileDrop)){
     var files=e.Data.GetData(DataFormats.FileDrop) as string[];if(files==null)return;
     if(center&&!Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)&&Handles(i)){
      var m=new ContextMenu();
-     m.Items.Add(ActionItem(i.Special=="bin"?"В Корзину…":AppTarget(i)?"Открыть в «"+i.Name+"»":"Скопировать в «"+i.Name+"»",()=>DropPaths(i,files)));
-     if(CanMove)m.Items.Add(ActionItem("Добавить ярлыки",()=>PinPaths(files,idx)));
+     m.Items.Add(ActionItem(i.Special=="bin"?L.T("В Корзину…"):AppTarget(i)?L.T("Открыть в «")+i.Name+"»":L.T("Скопировать в «")+i.Name+"»",()=>DropPaths(i,files)));
+     if(CanMove)m.Items.Add(ActionItem(L.T("Добавить ярлыки"),()=>PinPaths(files,idx)));
      m.Opened+=(a,z)=>menus++;m.Closed+=(a,z)=>menus--;m.PlacementTarget=b;m.IsOpen=true;
     }else PinPaths(files,idx);
    }else if(dragging){

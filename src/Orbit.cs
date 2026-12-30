@@ -16,6 +16,7 @@ using Screen=System.Windows.Forms.Screen;
 using Path=System.IO.Path;
 
 public class Item {
+ internal IntPtr Window;
  public string Name="",Target="",Args="",Dir="",Icon="",AppId="";
  public Item Copy(){return (Item)MemberwiseClone();}
  public string Special="",Module="",Key="";
@@ -116,7 +117,7 @@ partial class Dock:Window {
   try{
    if(File.Exists(result))File.Delete(result);
    string exe=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Picker.exe");
-   using(var proc=Process.Start(new ProcessStartInfo(exe,"\""+result+"\""){UseShellExecute=false})){
+   using(var proc=Process.Start(new ProcessStartInfo(exe,"\""+result+"\" "+(L.English?"en":"ru")){UseShellExecute=false})){
     while(!proc.HasExited)await System.Threading.Tasks.Task.Delay(150);
    }
    if(!File.Exists(result))return;
@@ -130,29 +131,29 @@ partial class Dock:Window {
  ContextMenu Menu(Item i){
   var m=new ContextMenu{FontSize=14};m.Opened+=(s,e)=>menus++;m.Closed+=(s,e)=>menus--;
   int at=i==null?cfg.Items.Count:cfg.Items.IndexOf(i)+1;
-  var add=new MenuItem{Header="Добавить элемент"};
-  add.Items.Add(ActionItem("Приложение из Store",()=>Pick(at)));
-  add.Items.Add(ActionItem("Программа или файл…",()=>{var d=new OpenFileDialog();if(d.ShowDialog()==true)AddFile(d.FileName,at);}));
+  var add=new MenuItem{Header=L.T("Добавить элемент")};
+  add.Items.Add(ActionItem(L.T("Приложение из Store"),()=>Pick(at)));
+  add.Items.Add(ActionItem(L.T("Программа или файл…"),()=>{var d=new OpenFileDialog();if(d.ShowDialog()==true)AddFile(d.FileName,at);}));
   MoreItems(add,at);PluginMenu(add,at);
-  add.Items.Add(ActionItem("Разделитель",()=>Add(new Item{Sep=true},at)));
+  add.Items.Add(ActionItem(L.T("Разделитель"),()=>Add(new Item{Sep=true},at)));
   add.IsEnabled=!cfg.Locked;m.Items.Add(add);SpecialMenu(m,i);PluginActions(m,i);
-  if(i!=null&&!i.Sep&&!cfg.Locked)m.Items.Add(ActionItem("Свойства значка…",()=>Edit(i,at)));
-  if(i!=null&&!cfg.Locked)m.Items.Add(ActionItem("Убрать с панели",()=>{Remember();cfg.Items.Remove(i);Refresh();}));
+  if(i!=null&&!i.Sep&&!cfg.Locked)m.Items.Add(ActionItem(L.T("Свойства значка…"),()=>Edit(i,at)));
+  if(i!=null&&!cfg.Locked)m.Items.Add(ActionItem(L.T("Убрать с панели"),()=>{Remember();cfg.Items.Remove(i);Refresh();}));
   m.Items.Add(new Separator());
-  m.Items.Add(ActionItem("Настройки панели…",Options));
-  Tools(m);var size=new MenuItem{Header="Размер значков"};
+  m.Items.Add(ActionItem(L.T("Настройки панели…"),Options));
+  Tools(m);var size=new MenuItem{Header=L.T("Размер значков")};
   foreach(int n in new[]{26,30,36,42,48,56}){
-   var item=ActionItem(n+" пикс.",()=>{cfg.Size=n;Refresh();});item.IsChecked=cfg.Size==n;size.Items.Add(item);
+   var item=ActionItem(n+L.T(" пикс."),()=>{cfg.Size=n;Refresh();});item.IsChecked=cfg.Size==n;size.Items.Add(item);
   }
   m.Items.Add(size);
-  var edges=new MenuItem{Header="Положение на экране"};
-  for(int j=0;j<4;j++){int edge=j;var action=ActionItem(sides[j],()=>{cfg.Fx.Side=edge;cfg.Bottom=edge==1;Refresh();});action.IsChecked=edge==side;edges.Items.Add(action);}m.Items.Add(edges);
-  var screens=new MenuItem{Header="Монитор"};
+  var edges=new MenuItem{Header=L.T("Положение на экране")};
+  for(int j=0;j<4;j++){int edge=j;var action=ActionItem(L.T(sides[j]),()=>{cfg.Fx.Side=edge;cfg.Bottom=edge==1;Refresh();});action.IsChecked=edge==side;edges.Items.Add(action);}m.Items.Add(edges);
+  var screens=new MenuItem{Header=L.T("Монитор")};
   foreach(var screen in Screen.AllScreens){
-   var item=ActionItem((screen.Primary?"Основной  ":"")+screen.DeviceName,()=>{cfg.ScreenName=screen.DeviceName;Refresh();});
+   var item=ActionItem((screen.Primary?L.T("Основной  "):"")+screen.DeviceName,()=>{cfg.ScreenName=screen.DeviceName;Refresh();});
    item.IsChecked=screen==Current()||screen.DeviceName==Current().DeviceName;screens.Items.Add(item);
   }
-  m.Items.Add(screens);m.Items.Add(new Separator());m.Items.Add(ActionItem("Закрыть OrbitDock",Close));return m;
+  m.Items.Add(screens);m.Items.Add(new Separator());m.Items.Add(ActionItem(L.T("Закрыть OrbitDock"),Close));return m;
  }
  Screen Current(){return Screen.AllScreens.FirstOrDefault(x=>x.DeviceName==cfg.ScreenName)??Screen.PrimaryScreen;}
  Point start;
@@ -173,7 +174,7 @@ partial class Dock:Window {
    b.RenderTransform=new TranslateTransform();
    b.MouseEnter+=(s,e)=>Zoom(b);b.MouseLeave+=(s,e)=>{if(focusTile==b)Zoom(null);};
    if(i!=null&&i.Special=="plugin")b.MouseLeftButtonDown+=(s,e)=>{if(e.ClickCount==2)SendToPlugin(i,2);};
-   SetTitle(b,i==null?"Добавить элемент":i.Name);
+   SetTitle(b,i==null?L.T("Добавить элемент"):i.Name);
   }
   b.MouseRightButtonUp+=(s,e)=>{e.Handled=true;var m=Menu(i);m.PlacementTarget=b;m.IsOpen=true;};
   b.MouseLeftButtonDown+=(s,e)=>{start=e.GetPosition(row);pressed=i;};
@@ -191,7 +192,7 @@ partial class Dock:Window {
   row.Children.Add(b);
  }
  void Refresh(bool save=true){
-  SyncPlugins();focusTile=null;hidden=false;pending.Reset();slide.BeginAnimation(TranslateTransform.YProperty,null);slide.Y=0;
+  ClearMini();SyncPlugins();focusTile=null;hidden=false;pending.Reset();slide.BeginAnimation(TranslateTransform.YProperty,null);slide.Y=0;
   if(fx.AutoHide||fx.Raise)watch.Start();else watch.Stop();
   var area=Current().WorkingArea;
   var transform=PresentationSource.FromVisual(this).CompositionTarget.TransformFromDevice;
@@ -221,6 +222,17 @@ partial class Dock:Window {
   Top=origin.Y+(vertical?along:(reverse?area.Height*transform.M22-thickness-inset:inset));Layer(false);
   if(save)Save();
  }
+ [System.Runtime.InteropServices.DllImport("user32.dll",EntryPoint="GetWindowLongW")]
+ static extern int ReadWindowStyle(IntPtr handle,int index);
+ [System.Runtime.InteropServices.DllImport("user32.dll",EntryPoint="SetWindowLongW")]
+ static extern int WriteWindowStyle(IntPtr handle,int index,int style);
+ protected override void OnSourceInitialized(EventArgs e){
+  base.OnSourceInitialized(e);
+  const int extended=-20,toolWindow=0x80,appWindow=0x40000;
+  var handle=new WindowInteropHelper(this).Handle;
+  int style=ReadWindowStyle(handle,extended);
+  WriteWindowStyle(handle,extended,(style|toolWindow)&~appWindow);
+ }
  Dock(){
   Title="OrbitDock";WindowStyle=WindowStyle.None;AllowsTransparency=true;Background=Brushes.Transparent;ShowInTaskbar=false;Topmost=true;
   ResizeMode=ResizeMode.NoResize;ShowActivated=false;Width=1;Height=1;UseLayoutRounding=true;
@@ -228,8 +240,8 @@ partial class Dock:Window {
   view.PreviewMouseWheel+=(s,e)=>{view.ScrollToHorizontalOffset(view.HorizontalOffset-e.Delta);e.Handled=true;};
   panel=new SkinPanel{Child=view,Padding=new Thickness(10,6,10,6),Background=new LinearGradientBrush(Color.FromArgb(240,42,49,65),Color.FromArgb(245,18,22,31),90),BorderBrush=Paint("#606B88A8"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(17)};
   var surface=new Grid{ClipToBounds=true};surface.Children.Add(panel);Content=surface;panel.MouseRightButtonUp+=(s,e)=>{if(!e.Handled){var m=Menu(null);m.PlacementTarget=panel;m.IsOpen=true;}};InitEffects();InitPlugins();clock.Tick+=(s,e)=>{if(fx.Schedule&&applied!=ThemeAt(DateTime.Now.Hour))Refresh(false);};clock.Start();Closed+=(s,e)=>clock.Stop();
-  cfg=File.Exists(file)?Load():Initial(clean);
-  Loaded+=(s,e)=>{SetupWindows();Refresh(!File.Exists(file));if(test)Test();};
+  cfg=File.Exists(file)?Load():Initial(clean);L.Set(cfg.Fx.Language);
+  Loaded+=(s,e)=>{SetupWindows();SetupMini();Refresh(!File.Exists(file));if(test)Test();};
   Closed+=(s,e)=>{SystemEvents.DisplaySettingsChanged-=Display;};
   SystemEvents.DisplaySettingsChanged+=Display;
  }

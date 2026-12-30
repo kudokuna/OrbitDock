@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using System.Diagnostics;
 
 public partial class Effects {
+ public string Language="auto";
  public int Side=-1;public bool Activate,Running,Minimized,Hotkey;
  public int WidthPct=75,Spacing=6,Center=0,Inset=0,Quality=2,Layer=0;
  public bool FixedWidth=false,ManualSpacing=false,CustomInset=false;
@@ -102,12 +103,12 @@ partial class Dock {
   if(prefs!=null){prefs.Activate();return;}
   startupAfter=startupBefore=Microsoft.Win32.Registry.GetValue("HKEY_CURRENT_USER\\"+runKey,"OrbitDock",null)!=null;
   requestedPortable=Portable;preview=cfg.Fx.Copy();editSize=cfg.Size;
-  var w=prefs=new Window{Title="Настройки OrbitDock",Owner=this,Width=696,Height=633,MinWidth=460,MinHeight=430,
+  var w=prefs=new Window{Title=L.T("Настройки OrbitDock"),Owner=this,Width=696,Height=633,MinWidth=460,MinHeight=430,
    WindowStartupLocation=WindowStartupLocation.CenterScreen,Background=Paint("#171C26"),Foreground=Brushes.White,
    FontFamily=new FontFamily("Segoe UI"),FontSize=14,Topmost=true};
   w.MaxHeight=SystemParameters.WorkArea.Height-16;
   var root=new DockPanel{Margin=new Thickness(22,18,22,18)};w.Content=root;
-  var head=new TextBlock{Text="Настройки панели",FontSize=24,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,12)};
+  var head=new TextBlock{Text=L.T("Настройки панели"),FontSize=24,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,12)};
   DockPanel.SetDock(head,System.Windows.Controls.Dock.Top);root.Children.Add(head);
   var foot=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,14,0,0)};
   DockPanel.SetDock(foot,System.Windows.Controls.Dock.Bottom);root.Children.Add(foot);
@@ -115,32 +116,32 @@ partial class Dock {
   root.Children.Add(tabs);
   Action rebuild=()=>{
    int selected=tabs.SelectedIndex;tabs.Items.Clear();
-   var icons=Page(tabs,"Значки");var motion=Page(tabs,"Анимация");var auto=Page(tabs,"Автоскрытие");
-   Range(icons,"Первоначальный размер значка",16,128,1,editSize," пкс",v=>editSize=v);
-   Choice(icons,"Качество отображения",new[]{"Низкое","Среднее","Высокое"},fx.Quality,v=>fx.Quality=v);
-   Choice(icons,"При наведении",new[]{"Без увеличения","Один значок","Пузырь","Площадка","Все сразу"},fx.Hover,v=>fx.Hover=v);
-   Range(icons,"Размер при увеличении",16,256,1,fx.Max," пкс",v=>fx.Max=v);
-   Range(icons,"Соседей с каждой стороны",1,5,1,fx.Radius,"",v=>fx.Radius=v);
-   Range(icons,"Длительность увеличения",0,600,10,fx.ZoomMs," мс",v=>fx.ZoomMs=v);
-   Note(icons,"Наведите курсор на панель для проверки. Если места мало, увеличение ограничивается шириной экрана.");
-   Choice(motion,"При запуске приложения",new[]{"Без эффекта","Подпрыгивание","Мигание"},fx.Click,v=>fx.Click=v);
-   Range(motion,"Длительность эффекта",100,1100,20,fx.ClickMs," мс",v=>fx.ClickMs=v);
+   var icons=Page(tabs,L.T("Значки"));var motion=Page(tabs,L.T("Анимация"));var auto=Page(tabs,L.T("Автоскрытие"));
+   Range(icons,L.T("Первоначальный размер значка"),16,128,1,editSize,L.T(" пкс"),v=>editSize=v);
+   Choice(icons,L.T("Качество отображения"),new[]{L.T("Низкое"),L.T("Среднее"),L.T("Высокое")},fx.Quality,v=>fx.Quality=v);
+   Choice(icons,L.T("При наведении"),new[]{L.T("Без увеличения"),L.T("Один значок"),L.T("Пузырь"),L.T("Площадка"),L.T("Все сразу")},fx.Hover,v=>fx.Hover=v);
+   Range(icons,L.T("Размер при увеличении"),16,256,1,fx.Max,L.T(" пкс"),v=>fx.Max=v);
+   Range(icons,L.T("Соседей с каждой стороны"),1,5,1,fx.Radius,"",v=>fx.Radius=v);
+   Range(icons,L.T("Длительность увеличения"),0,600,10,fx.ZoomMs,L.T(" мс"),v=>fx.ZoomMs=v);
+   Note(icons,L.T("Наведите курсор на панель для проверки. Если места мало, увеличение ограничивается шириной экрана."));
+   Choice(motion,L.T("При запуске приложения"),new[]{L.T("Без эффекта"),L.T("Подпрыгивание"),L.T("Мигание")},fx.Click,v=>fx.Click=v);
+   Range(motion,L.T("Длительность эффекта"),100,1100,20,fx.ClickMs,L.T(" мс"),v=>fx.ClickMs=v);
    var demo=new Border{Width=48,Height=48,Margin=new Thickness(0,24,0,12),CornerRadius=new CornerRadius(13),Background=Paint("#395A78"),RenderTransform=new TranslateTransform(),Child=new TextBlock{Text="✦",FontSize=30,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Foreground=Brushes.White}};
-   motion.Children.Add(demo);motion.Children.Add(Btn("Проверить эффект",()=>ClickFx(demo)));
-   var check=new CheckBox{Content="Автоматически скрывать панель",Foreground=Brushes.White,IsChecked=fx.AutoHide,Margin=new Thickness(0,10,0,6)};
+   motion.Children.Add(demo);motion.Children.Add(Btn(L.T("Проверить эффект"),()=>ClickFx(demo)));
+   var check=new CheckBox{Content=L.T("Автоматически скрывать панель"),Foreground=Brushes.White,IsChecked=fx.AutoHide,Margin=new Thickness(0,10,0,6)};
    check.Click+=(s,e)=>fx.AutoHide=check.IsChecked==true;auto.Children.Add(check);
-   Range(auto,"Задержка скрытия",0,3000,50,fx.HideMs," мс",v=>fx.HideMs=v);
-   Range(auto,"Задержка появления",0,1500,50,fx.ShowMs," мс",v=>fx.ShowMs=v);
-   Range(auto,"Длительность движения",0,800,10,fx.SlideMs," мс",v=>fx.SlideMs=v);
-   Toggle(auto,"Выводить поверх окон при наведении",fx.Raise,v=>fx.Raise=v);
-   Range(auto,"Задержка вывода",0,1000,10,fx.RaiseDelay," мс",v=>fx.RaiseDelay=v);
-   Note(auto,"После закрытия настроек подведите курсор к краю рабочей области напротив панели. Внизу это граница над панелью задач Windows.");
+   Range(auto,L.T("Задержка скрытия"),0,3000,50,fx.HideMs,L.T(" мс"),v=>fx.HideMs=v);
+   Range(auto,L.T("Задержка появления"),0,1500,50,fx.ShowMs,L.T(" мс"),v=>fx.ShowMs=v);
+   Range(auto,L.T("Длительность движения"),0,800,10,fx.SlideMs,L.T(" мс"),v=>fx.SlideMs=v);
+   Toggle(auto,L.T("Выводить поверх окон при наведении"),fx.Raise,v=>fx.Raise=v);
+   Range(auto,L.T("Задержка вывода"),0,1000,10,fx.RaiseDelay,L.T(" мс"),v=>fx.RaiseDelay=v);
+   Note(auto,L.T("После закрытия настроек подведите курсор к краю рабочей области напротив панели. Внизу это граница над панелью задач Windows."));
    SizePage(tabs);SkinControls(tabs);Captions(tabs);General(tabs);tabs.SelectedIndex=Math.Max(0,selected);
   };
   rebuild();
-  foot.Children.Add(Btn("По умолчанию",()=>{startupAfter=startupBefore;requestedPortable=Portable;preview=new Effects();editSize=36;rebuild();Refresh(false);}));
-  foot.Children.Add(Btn("Отмена",w.Close));
-  var ok=Btn("Сохранить",()=>{if(!CommitGeneral())return;cfg.Fx=preview;cfg.Bottom=side==1;cfg.Size=editSize;if(Save())w.Close();});ok.Background=Paint("#90D9FF");ok.IsDefault=true;foot.Children.Add(ok);
+  foot.Children.Add(Btn(L.T("По умолчанию"),()=>{startupAfter=startupBefore;requestedPortable=Portable;preview=new Effects();editSize=36;rebuild();Refresh(false);}));
+  foot.Children.Add(Btn(L.T("Отмена"),w.Close));
+  var ok=Btn(L.T("Сохранить"),()=>{if(!CommitGeneral())return;cfg.Fx=preview;L.Set(cfg.Fx.Language);cfg.Bottom=side==1;cfg.Size=editSize;if(Save())w.Close();});ok.Background=Paint("#90D9FF");ok.IsDefault=true;foot.Children.Add(ok);
   w.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape)w.Close();};
   w.Closed+=(s,e)=>{prefs=null;preview=null;if(IsVisible)Refresh(false);};
   w.Show();w.Activate();
@@ -166,7 +167,7 @@ partial class Dock {
   DockPanel.SetDock(text,System.Windows.Controls.Dock.Right);line.Children.Add(text);
   line.Children.Add(new TextBlock{Text=label,Foreground=Brushes.White});p.Children.Add(line);
   var r=new Slider{Minimum=min,Maximum=max,Value=value,TickFrequency=step,IsSnapToTickEnabled=true,SmallChange=step,LargeChange=step*4};
-  r.ValueChanged+=(s,e)=>{set((int)r.Value);text.Text=(int)r.Value+suffix;if(suffix==" пкс")Refresh(false);};
+  r.ValueChanged+=(s,e)=>{set((int)r.Value);text.Text=(int)r.Value+suffix;if(suffix==L.T(" пкс"))Refresh(false);};
   p.Children.Add(r);
  }
 }

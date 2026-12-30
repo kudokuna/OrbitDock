@@ -43,6 +43,7 @@ partial class Dock {
   var result=new List<AppWindow>();int self=System.Diagnostics.Process.GetCurrentProcess().Id;
   EnumWindows((h,l)=>{
    if(!IsWindowVisible(h))return true;
+   int cloak;if(DwmGetWindowAttribute(h,14,out cloak,4)==0&&cloak!=0)return true;
    int id;GetWindowThreadProcessId(h,out id);if(id==self)return true;
    var title=new StringBuilder(512);if(GetWindowText(h,title,512)==0)return true;
    var proc=OpenProcess(4096,false,id);if(proc==IntPtr.Zero)return true;
@@ -72,9 +73,7 @@ partial class Dock {
   try{
    var list=await System.Threading.Tasks.Task.Run(()=>Scan());
    if(!IsLoaded)return;
-   bool changed=!windows.Where(x=>x.minimized).Select(x=>x.h).SequenceEqual(list.Where(x=>x.minimized).Select(x=>x.h));
-   windows=list;
-   if(changed&&fx.Minimized&&!dragging&&menus==0)Refresh(false);
+   TrackWindows(list);
    Mark();
   }catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex.Message);}finally{scanning=false;}
  }
@@ -84,26 +83,23 @@ partial class Dock {
    if(b.active!=on){b.active=on;b.InvalidateVisual();}
   }
  }
- void MinTiles(double size){
-  if(!fx.Minimized)return;
-  foreach(var w in windows.Where(x=>x.minimized)){
-   var b=new Border{Width=size+gap,Height=size+10,Background=Paint("#443D92BE"),CornerRadius=new CornerRadius(6),Tag=new Item{Sep=true}};
-   var im=new Image{Width=size*.82,Height=size*.82,Source=IconFor(new Item{Target=w.path})};
-   if(vertical)im.LayoutTransform=new RotateTransform(-90);
-   b.Child=im;SetTitle(b,w.title);b.MouseLeftButtonUp+=(s,e)=>{if(IsWindow(w.h))ActivateWindow(w.h);};row.Children.Add(b);
-  }
- }
  const string runKey=@"Software\Microsoft\Windows\CurrentVersion\Run";
  bool startupBefore,startupAfter;
  void General(TabControl tabs){
-  var p=Page(tabs,"Общие");
-  Toggle(p,"Запускать OrbitDock при входе в Windows",startupAfter,v=>startupAfter=v);
-  Toggle(p,"Сохранять профиль в Settings.ini рядом с программой",requestedPortable,v=>requestedPortable=v);
-  Toggle(p,"Показывать свёрнутые окна на панели",fx.Minimized,v=>{fx.Minimized=v;UpdateWindows();});
-  Toggle(p,"Отмечать запущенные программы",fx.Running,v=>{fx.Running=v;UpdateWindows();});
-  Toggle(p,"Переключаться на открытое окно вместо запуска",fx.Activate,v=>{fx.Activate=v;UpdateWindows();});
-  Toggle(p,"Показывать и скрывать панель по Ctrl + Alt + R",fx.Hotkey,v=>fx.Hotkey=v);
-  Note(p,"Метки обновляются раз в секунду. Щёлкните по свёрнутому окну, чтобы восстановить его.");
+  var p=Page(tabs,L.T("Общие"));
+  var langs=new[]{"auto","ru","en"};
+  Choice(p,L.T("Язык интерфейса после сохранения"),new[]{"Auto","Русский","English"},Math.Max(0,Array.IndexOf(langs,fx.Language)),v=>fx.Language=langs[v]);
+  Toggle(p,L.T("Запускать OrbitDock при входе в Windows"),startupAfter,v=>startupAfter=v);
+  Toggle(p,L.T("Сохранять профиль в Settings.ini рядом с программой"),requestedPortable,v=>requestedPortable=v);
+  Toggle(p,L.T("Показывать свёрнутые окна на панели"),fx.Minimized,v=>{fx.Minimized=v;UpdateWindows();});
+  Toggle(p,L.T("Показывать миниатюры окон"),fx.LivePreview,v=>fx.LivePreview=v);
+  Toggle(p,L.T("Отключить анимацию сворачивания"),fx.NoMinAnimation,v=>fx.NoMinAnimation=v);
+  Note(p,L.T("Удерживайте Ctrl при сворачивании, чтобы пропустить окно один раз. Ctrl+Alt+Shift переключает исключение для приложения."));
+  var reset=Btn(L.T("Очистить исключения"),()=>{fx.ExcludedApps="";UpdateWindows();});p.Children.Add(reset);
+  Toggle(p,L.T("Отмечать запущенные программы"),fx.Running,v=>{fx.Running=v;UpdateWindows();});
+  Toggle(p,L.T("Переключаться на открытое окно вместо запуска"),fx.Activate,v=>{fx.Activate=v;UpdateWindows();});
+  Toggle(p,L.T("Показывать и скрывать панель по Ctrl + Alt + R"),fx.Hotkey,v=>fx.Hotkey=v);
+  Note(p,L.T("Метки обновляются раз в секунду. Щёлкните по свёрнутому окну, чтобы восстановить его."));
  }
  bool CommitGeneral(){
   if(!SwitchProfile())return false;
@@ -115,11 +111,12 @@ partial class Dock {
   }
   if(!test&&fx.Hotkey!=hot){
    if(hot){UnregisterHotKey(hwnd,700);hot=false;}
-   else if(!(hot=RegisterHotKey(hwnd,700,0x4003,82))){MessageBox.Show("Ctrl + Alt + R уже занято другой программой.");fx.Hotkey=false;}
+   else if(!(hot=RegisterHotKey(hwnd,700,0x4003,82))){MessageBox.Show(L.T("Ctrl + Alt + R уже занято другой программой."));fx.Hotkey=false;}
   }
   return true;
  }
  IntPtr HotProc(IntPtr h,int msg,IntPtr w,IntPtr l,ref bool done){
+  if(shellMessage!=0&&msg==shellMessage&&w.ToInt32()==0x8006)Flash(l);
   if(msg==0x312&&w.ToInt32()==700){
    if(IsVisible&&prefs==null)Hide();else{Show();Slide(false);}done=true;
   }

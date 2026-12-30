@@ -24,11 +24,11 @@ partial class Dock {
   var s=new Settings();
   var docs=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
   if(string.IsNullOrEmpty(docs))docs=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Documents");
-  s.Items.Add(new Item{Name="Этот компьютер",Target=computer});
-  s.Items.Add(new Item{Name="Документы",Target=docs});
-  s.Items.Add(new Item{Name="Загрузки",Target=Downloads()});
-  s.Items.Add(new Item{Name="Параметры Windows",Target="ms-settings:"});
-  s.Items.Add(new Item{Name="Корзина",Special="bin",Target=recycle});
+  s.Items.Add(new Item{Name=L.T("Этот компьютер"),Target=computer});
+  s.Items.Add(new Item{Name=L.T("Документы"),Target=docs});
+  s.Items.Add(new Item{Name=L.T("Загрузки"),Target=Downloads()});
+  s.Items.Add(new Item{Name=L.T("Параметры Windows"),Target="ms-settings:"});
+  s.Items.Add(new Item{Name=L.T("Корзина"),Special="bin",Target=recycle});
   return s;
  }
  static Settings Initial(bool clean){

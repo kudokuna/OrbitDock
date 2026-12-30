@@ -60,7 +60,7 @@ class SkinPanel:Border {
 }
 partial class Dock {
  static string[] modern={"Графит","Лёд","Северное сияние","Лаванда","Уголь"};
- static string skins=Path.Combine(old,"Skins");
+ static string skins{get{return Path.Combine(old,"Skins");}}
  string[] themes=modern.Concat(Directory.Exists(skins)?Directory.GetDirectories(skins).Select(x=>"RocketDock · "+Path.GetFileName(x)).OrderBy(x=>x):Enumerable.Empty<string>()).ToArray();
  string applied;
  BitmapSource divider;
@@ -89,16 +89,16 @@ partial class Dock {
   return new Image{Source=divider,Width=Math.Min(12,divider.PixelWidth),Height=size,Stretch=Stretch.Fill};
  }
  void SkinControls(TabControl tabs){
-  var p=Page(tabs,"Стиль");
-  Choice(p,"Тема панели",themes,Math.Max(0,Array.IndexOf(themes,fx.Theme)),v=>fx.Theme=themes[v]);
-  Range(p,"Непрозрачность фона",0,100,1,fx.Glass," %",v=>{fx.Glass=v;Skin();});
-  Range(p,"Непрозрачность значков",10,100,1,fx.Icons," %",v=>{fx.Icons=v;Refresh(false);});
-  Toggle(p,"Увеличенные значки непрозрачны",fx.Opaque,v=>fx.Opaque=v);
+  var p=Page(tabs,L.T("Стиль"));
+  Choice(p,L.T("Тема панели"),themes.Select(L.T).ToArray(),Math.Max(0,Array.IndexOf(themes,fx.Theme)),v=>fx.Theme=themes[v]);
+  Range(p,L.T("Непрозрачность фона"),0,100,1,fx.Glass," %",v=>{fx.Glass=v;Skin();});
+  Range(p,L.T("Непрозрачность значков"),10,100,1,fx.Icons," %",v=>{fx.Icons=v;Refresh(false);});
+  Toggle(p,L.T("Увеличенные значки непрозрачны"),fx.Opaque,v=>fx.Opaque=v);
 
-  Toggle(p,"Автоматически менять тему вечером",fx.Schedule,v=>fx.Schedule=v);
-  Choice(p,"Ночная тема",themes,Math.Max(0,Array.IndexOf(themes,fx.Dark)),v=>fx.Dark=themes[v]);
-  Range(p,"Начало дня",0,23,1,fx.Day,":00",v=>{fx.Day=v;Refresh(false);});
-  Range(p,"Начало ночи",0,23,1,fx.Night,":00",v=>{fx.Night=v;Refresh(false);});
+  Toggle(p,L.T("Автоматически менять тему вечером"),fx.Schedule,v=>fx.Schedule=v);
+  Choice(p,L.T("Ночная тема"),themes.Select(L.T).ToArray(),Math.Max(0,Array.IndexOf(themes,fx.Dark)),v=>fx.Dark=themes[v]);
+  Range(p,L.T("Начало дня"),0,23,1,fx.Day,":00",v=>{fx.Day=v;Refresh(false);});
+  Range(p,L.T("Начало ночи"),0,23,1,fx.Night,":00",v=>{fx.Night=v;Refresh(false);});
  }
  void Toggle(StackPanel p,string label,bool initial,Action<bool> set){
   var c=new CheckBox{Content=label,IsChecked=initial,Foreground=Brushes.White,Margin=new Thickness(0,12,0,3)};
@@ -119,27 +119,27 @@ partial class Dock {
  }
  void Restore(Layout p){Remember();cfg.Items=p.Items.Select(x=>x.Copy()).ToList();Refresh();}
  void Tools(ContextMenu menu){
-  menu.Items.Add(ActionItem("Найти на панели…",Search));
-  var undo=ActionItem("Отменить изменение",Undo);undo.IsEnabled=history.Count>0&&!cfg.Locked;menu.Items.Add(undo);
-  var layouts=new MenuItem{Header="Профили ярлыков"};
-  layouts.Items.Add(ActionItem("Сохранить текущий набор…",()=>{
-   var d=new Window{Title="Новый профиль",Width=380,Height=170,Owner=this,WindowStartupLocation=WindowStartupLocation.CenterScreen,Topmost=true};
+  menu.Items.Add(ActionItem(L.T("Найти на панели…"),Search));
+  var undo=ActionItem(L.T("Отменить изменение"),Undo);undo.IsEnabled=history.Count>0&&!cfg.Locked;menu.Items.Add(undo);
+  var layouts=new MenuItem{Header=L.T("Профили ярлыков")};
+  layouts.Items.Add(ActionItem(L.T("Сохранить текущий набор…"),()=>{
+   var d=new Window{Title=L.T("Новый профиль"),Width=380,Height=170,Owner=this,WindowStartupLocation=WindowStartupLocation.CenterScreen,Topmost=true};
    var p=new StackPanel{Margin=new Thickness(18)};d.Content=p;
-   var t=new TextBox{Text="Профиль "+(cfg.Layouts.Count+1),FontSize=16,Padding=new Thickness(4),Margin=new Thickness(0,0,0,12)};p.Children.Add(t);
-   var ok=Btn("Сохранить",()=>{if(string.IsNullOrWhiteSpace(t.Text))return;Profile(t.Text);d.Close();});ok.IsDefault=true;p.Children.Add(ok);d.Loaded+=(s,e)=>{t.Focus();t.SelectAll();};d.ShowDialog();
+   var t=new TextBox{Text=L.T("Профиль ")+(cfg.Layouts.Count+1),FontSize=16,Padding=new Thickness(4),Margin=new Thickness(0,0,0,12)};p.Children.Add(t);
+   var ok=Btn(L.T("Сохранить"),()=>{if(string.IsNullOrWhiteSpace(t.Text))return;Profile(t.Text);d.Close();});ok.IsDefault=true;p.Children.Add(ok);d.Loaded+=(s,e)=>{t.Focus();t.SelectAll();};d.ShowDialog();
   }));
-  var reset=ActionItem("Стандартные 5 значков",()=>Restore(new Layout{Items=Starter().Items}));reset.IsEnabled=!cfg.Locked;layouts.Items.Add(reset);
+  var reset=ActionItem(L.T("Стандартные 5 значков"),()=>Restore(new Layout{Items=Starter().Items}));reset.IsEnabled=!cfg.Locked;layouts.Items.Add(reset);
   foreach(var l in cfg.Layouts){
    var entry=new MenuItem{Header=l.Name+"  ·  "+l.Items.Count};
-   var use=ActionItem("Загрузить",()=>Restore(l));use.IsEnabled=!cfg.Locked;entry.Items.Add(use);
-   entry.Items.Add(ActionItem("Удалить профиль",()=>{if(MessageBox.Show("Удалить профиль «"+l.Name+"»?","OrbitDock",MessageBoxButton.YesNo)==MessageBoxResult.Yes){cfg.Layouts.Remove(l);Save();}}));
+   var use=ActionItem(L.T("Загрузить"),()=>Restore(l));use.IsEnabled=!cfg.Locked;entry.Items.Add(use);
+   entry.Items.Add(ActionItem(L.T("Удалить профиль"),()=>{if(MessageBox.Show(L.T("Удалить профиль «")+l.Name+"»?","OrbitDock",MessageBoxButton.YesNo)==MessageBoxResult.Yes){cfg.Layouts.Remove(l);Save();}}));
    layouts.Items.Add(entry);
   }
   menu.Items.Add(layouts);
-  var locked=ActionItem("Закрепить значки",()=>{cfg.Locked=!cfg.Locked;Refresh();});locked.IsChecked=cfg.Locked;menu.Items.Add(locked);
+  var locked=ActionItem(L.T("Закрепить значки"),()=>{cfg.Locked=!cfg.Locked;Refresh();});locked.IsChecked=cfg.Locked;menu.Items.Add(locked);
  }
  void Search(){
-  var w=new Window{Owner=this,Title="Поиск по панели",WindowStartupLocation=WindowStartupLocation.CenterScreen,Width=490,Height=440,Topmost=true,Background=Paint("#182130")};
+  var w=new Window{Owner=this,Title=L.T("Поиск по панели"),WindowStartupLocation=WindowStartupLocation.CenterScreen,Width=490,Height=440,Topmost=true,Background=Paint("#182130")};
   var p=new DockPanel{Margin=new Thickness(18)};w.Content=p;
   var input=new TextBox{FontSize=18,Padding=new Thickness(8),Margin=new Thickness(0,0,0,12)};
   DockPanel.SetDock(input,System.Windows.Controls.Dock.Top);p.Children.Add(input);
@@ -180,12 +180,12 @@ partial class Dock {
   return (i.Name+"?").Substring(0,1);
  }
  void MoreItems(MenuItem add,int at){
-  add.Items.Add(ActionItem("Папка…",()=>{using(var d=new System.Windows.Forms.FolderBrowserDialog()){if(d.ShowDialog()==System.Windows.Forms.DialogResult.OK)AddFile(d.SelectedPath,at);}}));
-  add.Items.Add(ActionItem("Новый ярлык…",()=>Edit(null,at)));
-  add.Items.Add(ActionItem("Корзина",()=>Add(new Item{Name="Корзина",Special="bin",Target="::{645FF040-5081-101B-9F08-00AA002F954E}",Icon=Path.Combine(old,"Icons","Recycle Bin.png")},at)));
-  add.Items.Add(ActionItem("Настройки панели",()=>Add(new Item{Name="Настройки",Special="settings"},at)));
-  add.Items.Add(ActionItem("Поиск по панели",()=>Add(new Item{Name="Поиск",Special="search"},at)));
-  add.Items.Add(ActionItem("Выход",()=>Add(new Item{Name="Закрыть OrbitDock",Special="quit"},at)));
+  add.Items.Add(ActionItem(L.T("Папка…"),()=>{using(var d=new System.Windows.Forms.FolderBrowserDialog()){if(d.ShowDialog()==System.Windows.Forms.DialogResult.OK)AddFile(d.SelectedPath,at);}}));
+  add.Items.Add(ActionItem(L.T("Новый ярлык…"),()=>Edit(null,at)));
+  add.Items.Add(ActionItem(L.T("Корзина"),()=>Add(new Item{Name=L.T("Корзина"),Special="bin",Target="::{645FF040-5081-101B-9F08-00AA002F954E}",Icon=Path.Combine(old,"Icons","Recycle Bin.png")},at)));
+  add.Items.Add(ActionItem(L.T("Настройки панели"),()=>Add(new Item{Name=L.T("Настройки"),Special="settings"},at)));
+  add.Items.Add(ActionItem(L.T("Поиск по панели"),()=>Add(new Item{Name=L.T("Поиск"),Special="search"},at)));
+  add.Items.Add(ActionItem(L.T("Выход"),()=>Add(new Item{Name=L.T("Закрыть OrbitDock"),Special="quit"},at)));
  }
  TextBox Field(StackPanel p,string label,string value,string kind){
   Note(p,label);var line=new DockPanel{Margin=new Thickness(0,5,0,0)};p.Children.Add(line);
@@ -193,27 +193,27 @@ partial class Dock {
   if(kind!=""){
    var b=Btn("…",()=>{
     if(kind=="dir"){using(var d=new System.Windows.Forms.FolderBrowserDialog()){if(d.ShowDialog()==System.Windows.Forms.DialogResult.OK)text.Text=d.SelectedPath;}}
-    else{var d=new Microsoft.Win32.OpenFileDialog();if(kind=="image")d.Filter="Значки|*.png;*.ico;*.exe;*.lnk;*.jpg;*.bmp";if(d.ShowDialog()==true)text.Text=d.FileName;}
+    else{var d=new Microsoft.Win32.OpenFileDialog();if(kind=="image")d.Filter=L.T("Значки|*.png;*.ico;*.exe;*.lnk;*.jpg;*.bmp");if(d.ShowDialog()==true)text.Text=d.FileName;}
    });DockPanel.SetDock(b,System.Windows.Controls.Dock.Right);line.Children.Add(b);
   }
   line.Children.Add(text);return text;
  }
  void Edit(Item original,int at){
   var x=original==null?new Item():original.Copy();
-  var w=new Window{Title="Свойства значка",Owner=this,Width=510,SizeToContent=SizeToContent.Height,MaxHeight=SystemParameters.WorkArea.Height-20,WindowStartupLocation=WindowStartupLocation.CenterScreen,Topmost=true,Background=Paint("#182130"),FontSize=14};
+  var w=new Window{Title=L.T("Свойства значка"),Owner=this,Width=510,SizeToContent=SizeToContent.Height,MaxHeight=SystemParameters.WorkArea.Height-20,WindowStartupLocation=WindowStartupLocation.CenterScreen,Topmost=true,Background=Paint("#182130"),FontSize=14};
   var p=new StackPanel{Margin=new Thickness(20)};w.Content=new ScrollViewer{Content=p,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
-  var name=Field(p,"Название",x.Name,"");
-  var icon=Field(p,x.Special=="bin"?"Пустая корзина":"Значок",x.Icon,"image");
-  var alt=x.Special=="bin"?Field(p,"Полная корзина",x.FullIcon,"image"):null;
-  var acts=new CheckBox{Content="Дополнительные действия в меню",IsChecked=x.Actions,Foreground=Brushes.White,Margin=new Thickness(0,12,0,0)};p.Children.Add(acts);
+  var name=Field(p,L.T("Название"),x.Name,"");
+  var icon=Field(p,x.Special=="bin"?L.T("Пустая корзина"):L.T("Значок"),x.Icon,"image");
+  var alt=x.Special=="bin"?Field(p,L.T("Полная корзина"),x.FullIcon,"image"):null;
+  var acts=new CheckBox{Content=L.T("Дополнительные действия в меню"),IsChecked=x.Actions,Foreground=Brushes.White,Margin=new Thickness(0,12,0,0)};p.Children.Add(acts);
   bool normal=x.AppId==""&&x.Special=="";
-  var target=Field(p,"Объект",x.AppId!=""?x.AppId:x.Special!=""?x.Special:x.Target,normal?"file":"");target.IsReadOnly=!normal;
-  var dir=Field(p,"Рабочая папка",x.Dir,"dir");var args=Field(p,"Аргументы",x.Args,"");
+  var target=Field(p,L.T("Объект"),x.AppId!=""?x.AppId:x.Special!=""?x.Special:x.Target,normal?"file":"");target.IsReadOnly=!normal;
+  var dir=Field(p,L.T("Рабочая папка"),x.Dir,"dir");var args=Field(p,L.T("Аргументы"),x.Args,"");
   dir.IsEnabled=args.IsEnabled=normal;
-  var mode=new ComboBox{ItemsSource=new[]{"Обычное окно","Свернуть","Развернуть"},SelectedIndex=x.WindowMode,Margin=new Thickness(0,12,0,12),Padding=new Thickness(5),IsEnabled=normal};
+  var mode=new ComboBox{ItemsSource=new[]{L.T("Обычное окно"),L.T("Свернуть"),L.T("Развернуть")},SelectedIndex=x.WindowMode,Margin=new Thickness(0,12,0,12),Padding=new Thickness(5),IsEnabled=normal};
   p.Children.Add(mode);
-  var existing=new ComboBox{ItemsSource=new[]{"Открытие окна по общим настройкам","Всегда активировать запущенное окно","Всегда запускать новый экземпляр"},SelectedIndex=x.OpenExisting?1:x.ForceNew?2:0,Padding=new Thickness(5),Margin=new Thickness(0,0,0,12)};p.Children.Add(existing);
-  var ok=Btn("Сохранить",()=>{
+  var existing=new ComboBox{ItemsSource=new[]{L.T("Открытие окна по общим настройкам"),L.T("Всегда активировать запущенное окно"),L.T("Всегда запускать новый экземпляр")},SelectedIndex=x.OpenExisting?1:x.ForceNew?2:0,Padding=new Thickness(5),Margin=new Thickness(0,0,0,12)};p.Children.Add(existing);
+  var ok=Btn(L.T("Сохранить"),()=>{
    x.Actions=acts.IsChecked==true;if(alt!=null)x.FullIcon=alt.Text.Trim();x.OpenExisting=existing.SelectedIndex==1;x.ForceNew=existing.SelectedIndex==2;
    if(normal&&string.IsNullOrWhiteSpace(target.Text)){target.Focus();return;}
    if(normal){x.Target=target.Text.Trim().Trim('"');x.Dir=dir.Text.Trim();x.Args=args.Text;x.WindowMode=mode.SelectedIndex;}
@@ -225,15 +225,15 @@ partial class Dock {
 }
 partial class Dock {
  void SizePage(TabControl tabs){
-  var p=Page(tabs,"Положение");Choice(p,"Положение на экране",sides,side,v=>fx.Side=v);
-  Toggle(p,"Задать ширину панели вручную",fx.FixedWidth,v=>fx.FixedWidth=v);
-  Range(p,"Ширина панели",10,100,1,fx.WidthPct," %",v=>{fx.WidthPct=v;Refresh(false);});
-  Toggle(p,"Задать расстояние между значками",fx.ManualSpacing,v=>fx.ManualSpacing=v);
-  Range(p,"Расстояние",0,36,1,fx.Spacing," пкс",v=>fx.Spacing=v);
-  Range(p,"Смещение по границе экрана",-100,100,1,fx.Center," %",v=>{fx.Center=v;Refresh(false);});
-  Toggle(p,"Задать отступ от края",fx.CustomInset,v=>fx.CustomInset=v);
-  Range(p,"Отступ от края",-15,128,1,fx.Inset," пкс",v=>fx.Inset=v);
-  Choice(p,"Расположение",new[]{"Поверх окон","Обычное окно","На рабочем столе"},fx.Layer,v=>fx.Layer=v);
-  Note(p,"По умолчанию ширина зависит от количества и размера значков. Если они не помещаются, прокручивайте панель колёсиком мыши.");
+  var p=Page(tabs,L.T("Положение"));Choice(p,L.T("Положение на экране"),sides.Select(L.T).ToArray(),side,v=>fx.Side=v);
+  Toggle(p,L.T("Задать ширину панели вручную"),fx.FixedWidth,v=>fx.FixedWidth=v);
+  Range(p,L.T("Ширина панели"),10,100,1,fx.WidthPct," %",v=>{fx.WidthPct=v;Refresh(false);});
+  Toggle(p,L.T("Задать расстояние между значками"),fx.ManualSpacing,v=>fx.ManualSpacing=v);
+  Range(p,L.T("Расстояние"),0,36,1,fx.Spacing,L.T(" пкс"),v=>fx.Spacing=v);
+  Range(p,L.T("Смещение по границе экрана"),-100,100,1,fx.Center," %",v=>{fx.Center=v;Refresh(false);});
+  Toggle(p,L.T("Задать отступ от края"),fx.CustomInset,v=>fx.CustomInset=v);
+  Range(p,L.T("Отступ от края"),-15,128,1,fx.Inset,L.T(" пкс"),v=>fx.Inset=v);
+  Choice(p,L.T("Расположение"),new[]{L.T("Поверх окон"),L.T("Обычное окно"),L.T("На рабочем столе")},fx.Layer,v=>fx.Layer=v);
+  Note(p,L.T("По умолчанию ширина зависит от количества и размера значков. Если они не помещаются, прокручивайте панель колёсиком мыши."));
  }
 }

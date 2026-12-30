@@ -18,8 +18,9 @@ In a local comparison with RocketDock 1.3.5, the same 34 shortcuts and six separ
 
 ## Known differences
 
-- The UI currently uses Russian. English menu translations are in the [guide](guide.md).
-- Minimized windows appear as icons. Windows retains its own taskbar entries.
+- English and Russian are available in General. Choose Save to apply the language.
+- Minimized windows use DWM thumbnails with an icon fallback. Windows retains taskbar entries.
 - Window matching relies on executable paths or packaged application IDs. Shared host processes and elevated apps may behave differently.
 - The [optional x86 bridge](build.md#optional-32-bit-docklets) runs a separate process for each legacy docklet. RocketClock has been tested. Other DLLs may require callbacks the bridge does not implement. The preview does not bundle original RocketDock plug-ins.
 - The Store picker lists installed packaged apps exposed by Windows. It does not download apps.
+
