@@ -1,0 +1,113 @@
+﻿using System;
+using System.Diagnostics;
+using System.IO;
+using System.IO.MemoryMappedFiles;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using System.Runtime.InteropServices;
+partial class Dock {
+ static readonly string hostExe=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Bridge.exe");
+ static readonly string plugins=Path.Combine(old,"Docklets");
+ [DllImport("user32.dll")]static extern bool PostMessage(IntPtr h,int msg,int w,int l);
+ class Plugin:IDisposable{
+  public WriteableBitmap frame=new WriteableBitmap(128,128,96,96,PixelFormats.Pbgra32,null);
+  public Process child;
+  MemoryMappedFile map;
+  MemoryMappedViewAccessor view;
+  public int seq;
+  int pulse;
+  byte[] buffer=new byte[65536],name=new byte[256];
+  public string label="";
+  public Border tile;
+  public string error;
+  public void Start(string relative,string config,int edge){
+   try{
+    string key="OrbitDock-"+Guid.NewGuid().ToString("N");
+    map=MemoryMappedFile.CreateNew(key,66000);view=map.CreateViewAccessor();
+    string args=Process.GetCurrentProcess().Id+" "+key+" \""+relative+"\" \""+config+"\" \""+(relative.EndsWith(@"\RocketClock.dll",StringComparison.OrdinalIgnoreCase)?@"Icons\Clock.png":"")+"\" "+edge;
+    child=Process.Start(new ProcessStartInfo(hostExe,args){WorkingDirectory=old,UseShellExecute=false,CreateNoWindow=true});
+   }catch(Exception e){error=e.Message;}
+  }
+  public void Send(int command){
+   if(view==null||child==null||child.HasExited)return;
+   var h=new IntPtr(view.ReadInt32(4));int owner;
+   if(h!=IntPtr.Zero&&GetWindowThreadProcessId(h,out owner)!=0&&owner==child.Id)PostMessage(h,command<0?16:0x8029,Math.Max(0,command),0);
+  }
+  public void Read(Dock dock){
+   if(error==null&&child!=null&&child.HasExited)error="Доклет остановлен. Перезапустите его через меню.";
+   if(error!=null){if(tile!=null){tile.ToolTip=error;tile.Opacity=.45;}return;}
+   if(view==null||tile==null)return;
+   int v=view.ReadInt32(0);if(v==seq||(v&1)!=0)return;
+   view.ReadArray(264,buffer,0,buffer.Length);view.ReadArray(8,name,0,name.Length);
+   if(view.ReadInt32(0)!=v)return;
+   frame.WritePixels(new Int32Rect(0,0,128,128),buffer,512,0);seq=v;
+   var text=Encoding.Default.GetString(name).Split('\0')[0];
+   if(label!=text&&text!=""){label=text;dock.SetTitle(tile,label);}
+   var current=view.ReadInt32(65800);if(current!=pulse){pulse=current;dock.ClickFx(tile);}
+  }
+  public void Dispose(){
+   Send(-1);var p=child;
+   if(p!=null)System.Threading.Tasks.Task.Run(()=>{try{if(!p.WaitForExit(3000)&&!p.HasExited)p.Kill();}catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}finally{p.Dispose();}});
+   if(view!=null)view.Dispose();if(map!=null)map.Dispose();
+  }
+ }
+ Dictionary<Item,Plugin> sessions=new Dictionary<Item,Plugin>();
+ DispatcherTimer frames=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(120)};
+ IEnumerable<string> LocalModules(){
+  if(!Directory.Exists(plugins)||!File.Exists(hostExe))yield break;
+  foreach(var dir in Directory.GetDirectories(plugins)){
+   var name=Path.GetFileName(dir);
+   if((File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0)continue;
+   foreach(var path in Directory.GetFiles(dir,"*.dll")){
+    if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)continue;
+    yield return Path.Combine("Docklets",name,Path.GetFileName(path));
+   }
+  }
+ }
+ void PluginMenu(MenuItem add,int at){
+  var menu=new MenuItem{Header="Доклеты"};
+  foreach(var dll in LocalModules()){
+   string name=Path.GetFileNameWithoutExtension(dll);
+   menu.Items.Add(ActionItem(name,()=>{
+    if(!dll.Equals(@"Docklets\RocketClock\RocketClock.dll",StringComparison.OrdinalIgnoreCase)&&MessageBox.Show("Запустить "+dll+" с правами текущего пользователя? Выбирайте только доверенные модули.","OrbitDock",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+    allowed.Add(dll);Add(new Item{Name=name,Special="plugin",Module=dll,Key=Guid.NewGuid().ToString("N")},at);
+   }));
+  }
+  if(menu.Items.Count>0)add.Items.Add(menu);
+ }
+ HashSet<string> allowed=new HashSet<string>(StringComparer.OrdinalIgnoreCase){@"Docklets\RocketClock\RocketClock.dll"};
+ void PluginActions(ContextMenu m,Item i){
+  if(i==null||i.Special!="plugin")return;
+  m.Items.Add(ActionItem("Настроить доклет…",()=>SendToPlugin(i,1)));
+  m.Items.Add(ActionItem("Перезапустить доклет",()=>{
+   if(!allowed.Contains(i.Module)&&MessageBox.Show("Запустить "+i.Module+"?","OrbitDock",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+   allowed.Add(i.Module);StopPlugin(i);Refresh(false);
+  }));
+ }
+ void SendToPlugin(Item i,int cmd){Plugin p;if(sessions.TryGetValue(i,out p))p.Send(cmd);}
+ void StopPlugin(Item i){Plugin p;if(sessions.TryGetValue(i,out p)){sessions.Remove(i);p.Dispose();}}
+ ImageSource PluginImage(Item i,Border tile){
+  Plugin p;
+  if(!sessions.TryGetValue(i,out p)){
+   if(!allowed.Contains(i.Module)||!LocalModules().Contains(i.Module,StringComparer.OrdinalIgnoreCase))return null;
+   Guid guid;if(!Guid.TryParseExact(i.Key,"N",out guid))i.Key=Guid.NewGuid().ToString("N");
+   sessions.Add(i,p=new Plugin());p.Start(i.Module,Path.Combine(home,i.Key+".ini"),new[]{1,3,0,2}[side]);
+   frames.Start();
+  }
+  p.tile=tile;return p.frame;
+ }
+ void InitPlugins(){
+  frames.Tick+=(s,e)=>{foreach(var p in sessions.Values)p.Read(this);};
+  Closed+=(s,e)=>{frames.Stop();foreach(var i in sessions.Keys.ToArray())StopPlugin(i);};
+ }
+ void SyncPlugins(){
+  foreach(var i in sessions.Keys.Where(i=>!cfg.Items.Contains(i)).ToArray())StopPlugin(i);
+  if(sessions.Count==0)frames.Stop();
+ }
+}

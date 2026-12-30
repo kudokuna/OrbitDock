@@ -61,3 +61,7 @@ The default settings file is `%LOCALAPPDATA%\OrbitDock\dock.xml`. Its previous r
 For a portable setup, enable **Settings.ini** in General and save. Copy the entire program folder to a writable destination. Paths inside it can use the portable root. External applications, local skins and packaged apps must still exist on the destination PC. Turning off portable mode copies the profile back and renames the old INI with a timestamp and a `.disabled` suffix.
 
 Profiles contain paths and launch arguments. Keep them out of public bug reports.
+
+### Optional clock
+
+If Bridge.exe and a local RocketDock installation are available, look under **Добавить элемент → Доклеты → RocketClock**. The clock runs in a separate process. Right-click its icon to open the configuration command or restart it. Removing the shortcut stops that instance.

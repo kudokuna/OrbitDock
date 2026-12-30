@@ -49,3 +49,17 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\src\package.ps1
 ```
 
 Extract `outputs\OrbitDock-Portable-x64.zip` into a new writable folder. It includes a starter Settings.ini, both executables and English documentation. Avoid extracting the preset over a customized portable profile.
+
+## Optional 32-bit docklets
+
+The main dock and picker build without a native toolchain. To add experimental support for legacy ObjectDock modules, use Zig 0.13.0 on Windows.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\src\bridge.ps1 -Zig C:\Tools\zig\zig.exe
+```
+
+This creates an x86 Bridge.exe next to OrbitDock.exe. Run the packaging script again to include it. The bridge uses the existing DLLs and artwork under the local RocketDock installation. The package contains no original docklet binaries.
+
+Open **Add item → Доклеты → RocketClock** to add the clock when installed. Each instance has its own process, memory-mapped frame and settings file. Removing the tile closes its helper. An unresponsive module does not have to return from its callback before the dock can handle input.
+
+A separate process is not a security sandbox. A module runs as the current user. Load only trusted DLLs. Other modules require confirmation and may need a manual restart from their context menu after relaunch. File drops, positioning requests and configuration dialogs vary across legacy modules. Only RocketClock has been exercised end to end.

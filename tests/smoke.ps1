@@ -5,14 +5,15 @@ if (!(Test-Path $exe) -or !(Test-Path (Join-Path $root 'Picker.exe'))) { throw '
 $testDir = Join-Path ([IO.Path]::GetTempPath()) ('OrbitDock-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $testDir | Out-Null
 Write-Output "Test directory $testDir"
-foreach ($mode in @('select','cancel')) {
+foreach ($mode in @('select','cancel','starter')) {
     $dir = New-Item -Path (Join-Path $testDir $mode) -ItemType Directory
     $profile = Join-Path $dir.FullName 'dock.xml'
-    '<Settings><Items/><Size>36</Size></Settings>' | Set-Content $profile -Encoding UTF8
+    if ($mode -ne 'starter') { '<Settings><Items/><Size>36</Size></Settings>' | Set-Content $profile -Encoding UTF8 }
     $options = '/test'
-    if ($mode -eq 'cancel') { $options += ' /cancel' }
+    if ($mode -ne 'select') { $options += ' /cancel' }
+    if ($mode -eq 'starter') { $options += ' /clean' }
     $dock = Start-Process -FilePath $exe -WorkingDirectory $dir.FullName -ArgumentList $options -PassThru
-    if ($mode -eq 'cancel') {
+    if ($mode -ne 'select') {
         $until = (Get-Date).AddSeconds(12)
         do {
             Start-Sleep -Milliseconds 200
@@ -29,4 +30,11 @@ foreach ($mode in @('select','cancel')) {
     if ($report -notmatch '64bit=True' -or $report -notmatch 'UI ticks=([1-9]\d*)') { throw 'No UI heartbeat.' }
     if ($mode -eq 'select' -and $report -notmatch 'saved=1, app=Microsoft.WindowsCalculator_.+!,?.*icon=True') { throw 'Calculator was not saved.' }
     if ($mode -eq 'cancel' -and $report -notmatch 'saved=0,') { throw 'Cancel changed the layout.' }
+    if ($mode -eq 'starter') {
+        [xml]$state = Get-Content $profile -Raw -Encoding UTF8
+        $items = $state.Settings.Items.Item
+        if ($items.Count -ne 5 -or $items[3].Target -ne 'ms-settings:' -or $items[4].Special -ne 'bin') {
+            throw 'Unexpected starter profile.'
+        }
+    }
 }

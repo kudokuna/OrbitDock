@@ -1,0 +1,16 @@
+EXPORTS
+DockletGetRootFolder=DockletGetRootFolder@8
+DockletGetRelativeFolder=DockletGetRelativeFolder@8
+DockletSetLabel=DockletSetLabel@8
+DockletGetLabel=DockletGetLabel@8
+DockletGetRect=DockletGetRect@8
+DockletIsVisible=DockletIsVisible@4
+DockletQueryDockEdge=DockletQueryDockEdge@4
+DockletQueryDockAlign=DockletQueryDockAlign@4
+DockletDoAttentionAnimation=DockletDoAttentionAnimation@4
+DockletLockMouseEffect=DockletLockMouseEffect@8
+DockletBrowseForImage=DockletBrowseForImage@12
+DockletLoadGDIPlusImage=DockletLoadGDIPlusImage@4
+DockletSetImageFile=DockletSetImageFile@8
+DockletSetImage=DockletSetImage@12
+DockletSetImageOverlay=DockletSetImageOverlay@12

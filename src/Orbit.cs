@@ -18,7 +18,7 @@ using Path=System.IO.Path;
 public class Item {
  public string Name="",Target="",Args="",Dir="",Icon="",AppId="";
  public Item Copy(){return (Item)MemberwiseClone();}
- public string Special="";
+ public string Special="",Module="",Key="";
  public int WindowMode;
  public bool OpenExisting,ForceNew; public string FullIcon="";public bool Actions=true;
  public bool Sep;
@@ -92,6 +92,7 @@ partial class Dock:Window {
  }
  void Run(Item i){
   try{
+   if(i.Special=="plugin"){SendToPlugin(i,0);return;}
    if(i.Special=="settings"){Options();return;}if(i.Special=="quit"){Close();return;}
    if(i.Special=="search"){Search();return;}
    if(!i.ForceNew&&(fx.Activate||i.OpenExisting)&&Existing(i))return;
@@ -132,9 +133,9 @@ partial class Dock:Window {
   var add=new MenuItem{Header="Добавить элемент"};
   add.Items.Add(ActionItem("Приложение из Store",()=>Pick(at)));
   add.Items.Add(ActionItem("Программа или файл…",()=>{var d=new OpenFileDialog();if(d.ShowDialog()==true)AddFile(d.FileName,at);}));
-  MoreItems(add,at);
+  MoreItems(add,at);PluginMenu(add,at);
   add.Items.Add(ActionItem("Разделитель",()=>Add(new Item{Sep=true},at)));
-  add.IsEnabled=!cfg.Locked;m.Items.Add(add);SpecialMenu(m,i);
+  add.IsEnabled=!cfg.Locked;m.Items.Add(add);SpecialMenu(m,i);PluginActions(m,i);
   if(i!=null&&!i.Sep&&!cfg.Locked)m.Items.Add(ActionItem("Свойства значка…",()=>Edit(i,at)));
   if(i!=null&&!cfg.Locked)m.Items.Add(ActionItem("Убрать с панели",()=>{Remember();cfg.Items.Remove(i);Refresh();}));
   m.Items.Add(new Separator());
@@ -161,7 +162,7 @@ partial class Dock:Window {
   var b=new BadgeTile{Width=sep?(classic?size*.5:12):size+gap,Height=size+10,Background=Brushes.Transparent,CornerRadius=new CornerRadius(9),Tag=i};
   if(sep)b.Child=Divider(size);
   else{
-   var src=i==null?null:ItemImage(i);
+   var src=i==null?null:i.Special=="plugin"?PluginImage(i,b):ItemImage(i);
    FrameworkElement visual;
    if(src!=null)visual=new Image{Source=src,Width=size,Height=size};
    else visual=new TextBlock{Text=i==null?"+":Symbol(i),Foreground=Paint("#BEEBFF"),FontSize=size*.78,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
@@ -171,6 +172,7 @@ partial class Dock:Window {
    var scale=new ScaleTransform();visual.RenderTransform=scale;b.Child=visual;
    b.RenderTransform=new TranslateTransform();
    b.MouseEnter+=(s,e)=>Zoom(b);b.MouseLeave+=(s,e)=>{if(focusTile==b)Zoom(null);};
+   if(i!=null&&i.Special=="plugin")b.MouseLeftButtonDown+=(s,e)=>{if(e.ClickCount==2)SendToPlugin(i,2);};
    SetTitle(b,i==null?"Добавить элемент":i.Name);
   }
   b.MouseRightButtonUp+=(s,e)=>{e.Handled=true;var m=Menu(i);m.PlacementTarget=b;m.IsOpen=true;};
@@ -189,7 +191,7 @@ partial class Dock:Window {
   row.Children.Add(b);
  }
  void Refresh(bool save=true){
-  focusTile=null;hidden=false;pending.Reset();slide.BeginAnimation(TranslateTransform.YProperty,null);slide.Y=0;
+  SyncPlugins();focusTile=null;hidden=false;pending.Reset();slide.BeginAnimation(TranslateTransform.YProperty,null);slide.Y=0;
   if(fx.AutoHide||fx.Raise)watch.Start();else watch.Stop();
   var area=Current().WorkingArea;
   var transform=PresentationSource.FromVisual(this).CompositionTarget.TransformFromDevice;
@@ -225,7 +227,7 @@ partial class Dock:Window {
   view=new ScrollViewer{Content=row,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden};
   view.PreviewMouseWheel+=(s,e)=>{view.ScrollToHorizontalOffset(view.HorizontalOffset-e.Delta);e.Handled=true;};
   panel=new SkinPanel{Child=view,Padding=new Thickness(10,6,10,6),Background=new LinearGradientBrush(Color.FromArgb(240,42,49,65),Color.FromArgb(245,18,22,31),90),BorderBrush=Paint("#606B88A8"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(17)};
-  var surface=new Grid{ClipToBounds=true};surface.Children.Add(panel);Content=surface;panel.MouseRightButtonUp+=(s,e)=>{if(!e.Handled){var m=Menu(null);m.PlacementTarget=panel;m.IsOpen=true;}};InitEffects();clock.Tick+=(s,e)=>{if(fx.Schedule&&applied!=ThemeAt(DateTime.Now.Hour))Refresh(false);};clock.Start();Closed+=(s,e)=>clock.Stop();
+  var surface=new Grid{ClipToBounds=true};surface.Children.Add(panel);Content=surface;panel.MouseRightButtonUp+=(s,e)=>{if(!e.Handled){var m=Menu(null);m.PlacementTarget=panel;m.IsOpen=true;}};InitEffects();InitPlugins();clock.Tick+=(s,e)=>{if(fx.Schedule&&applied!=ThemeAt(DateTime.Now.Hour))Refresh(false);};clock.Start();Closed+=(s,e)=>clock.Stop();
   cfg=File.Exists(file)?Load():Initial(clean);
   Loaded+=(s,e)=>{SetupWindows();Refresh(!File.Exists(file));if(test)Test();};
   Closed+=(s,e)=>{SystemEvents.DisplaySettingsChanged-=Display;};
