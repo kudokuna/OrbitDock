@@ -1,0 +1,59 @@
+# OrbitDock user guide
+
+[Home](../README.md) · [Build and test](build.md) · [Compatibility](compatibility.md)
+
+## First launch
+
+OrbitDock places a dock at the top of the primary monitor. If you already use RocketDock, close it first so the panels do not overlap. OrbitDock reads the current user's RocketDock registry entries only when creating a new profile. Changes are saved separately.
+
+Right-click an icon or empty panel space to open the menu. The current interface uses Russian labels.
+
+| English action | On screen |
+| --- | --- |
+| Add item → Store app | Добавить элемент → Приложение из Store |
+| Icon properties | Свойства значка… |
+| Remove shortcut | Убрать с панели |
+| Dock settings | Настройки панели… |
+| Find an item | Найти на панели… |
+| Undo | Отменить изменение |
+| Shortcut profiles | Профили ярлыков |
+| Lock icons | Закрепить значки |
+| Close | Закрыть OrbitDock |
+
+## Pin and launch
+
+1. Open **Add item → Store app**. Type part of an installed app's name.
+2. Double-click a match or press Enter. Escape cancels the picker.
+3. Click the new icon. OrbitDock uses the Windows application ID to launch it.
+
+For desktop shortcuts, drag files onto **+** or hold Shift while dropping. Drag icons to reorder them. Drag a shortcut off the dock to unpin it. The original file stays in place. Hold Ctrl to move a locked shortcut temporarily.
+
+Dropping files onto the center of a program, folder or Recycle Bin icon opens an action menu. You can open the files in the program, copy them into the folder or send them to the Recycle Bin. Check the destination before confirming. Undo only restores the dock layout. It cannot reverse file operations.
+
+Use **Icon properties** to change a title, image, arguments, working directory or window state. The last selector controls whether a shortcut follows the global setting, activates an existing window or launches a new instance.
+
+## Adjust the panel
+
+| Settings page | Controls |
+| --- | --- |
+| Значки · Icons | Base size, rendering quality, hover mode, maximum zoom, neighbors and duration |
+| Анимация · Animation | Bounce or flash on launch, duration and preview |
+| Автоскрытие · Auto-hide | Show and hide delays, movement duration and raise on hover |
+| Положение · Position | Edge, manual width, spacing, offsets and window layer |
+| Стиль · Style | Theme, opacity and scheduled night theme |
+| Подписи · Captions | Font, colors, outline, shadow and live preview |
+| Общие · General | Startup, portable storage, minimized windows, running indicators, activation and hotkey |
+
+Click **Сохранить** to save or **Отмена** to discard. The default width follows the icon count and size. For a fixed width, enable **Задать ширину панели вручную** and set a percentage of the monitor's work area. Scroll the wheel if the icons overflow. Use **Монитор** in the context menu to move the panel to another display.
+
+If auto-hide is enabled, move the pointer to the dock edge within its horizontal or vertical span. For a bottom dock, use the edge immediately above the Windows taskbar. The optional Ctrl+Alt+R shortcut toggles visibility. Only one program can own that shortcut at a time.
+
+## Save and recover
+
+Layout profiles store lists of shortcuts. Loading a profile replaces the current list. Use Undo during the same session to return to the previous list.
+
+The default settings file is `%LOCALAPPDATA%\OrbitDock\dock.xml`. Its previous revision is `dock.xml.bak`. Close OrbitDock before restoring a backup. Keep a separate copy of the current file first.
+
+For a portable setup, enable **Settings.ini** in General and save. Copy the entire program folder to a writable destination. Paths inside it can use the portable root. External applications, local skins and packaged apps must still exist on the destination PC. Turning off portable mode copies the profile back and renames the old INI with a timestamp and a `.disabled` suffix.
+
+Profiles contain paths and launch arguments. Keep them out of public bug reports.

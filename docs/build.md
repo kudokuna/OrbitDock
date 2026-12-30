@@ -1,0 +1,41 @@
+# Build and test
+
+[Home](../README.md) · [User guide](guide.md)
+
+## Requirements
+
+Use 64-bit Windows and the .NET Framework 4.8 runtime with the framework compiler in `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319`. The build uses Windows PowerShell, WPF and Windows Forms. It requires no NuGet restore.
+
+## Compile
+
+Close any copy of the executable running from this checkout. In the repository root run
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\src\build.ps1
+```
+
+The script produces two x64 executables in the repository root. Keep them together. If the compiler reports a missing reference, check that you are using the full Windows .NET Framework installation.
+
+## Verify
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\smoke.ps1
+```
+
+The smoke test needs an interactive desktop and Windows Calculator. It creates a temporary profile, invokes the Store picker through the dock menu, verifies the saved application ID and icon, and checks that the UI timer kept ticking. It also tests closing the picker without making a selection. A failed test leaves its temporary files available for inspection.
+
+For a manual regression pass, move the dock to each screen edge, compare a narrow and wide layout, preview a caption, cancel a theme change, and restart after saving a second layout. Verify that global shortcuts are released on exit.
+
+## Source map
+
+| File | Responsibility |
+| --- | --- |
+| Orbit.cs | Window, launch commands, first-run import and layout |
+| Effects.cs, Captions.cs | Motion, settings, label rendering and window layers |
+| Style.cs | Theme rendering, profiles, search and shortcut editing |
+| Windows.cs | Window discovery, activation, hotkey and startup |
+| Drop.cs | Drag and drop, Recycle Bin state and item actions |
+| Portable.cs | Local XML and portable INI persistence |
+| Picker.cs | Separate Windows Forms process for installed packaged apps |
+
+The picker writes the selected application ID and display name to a per-request file. The dock checks the child process asynchronously and reads the result after exit. Closing the picker without a result leaves the layout unchanged.

@@ -1,0 +1,15 @@
+/work/
+/outputs/
+/*.exe
+/*.lib
+/*.pdb
+/*.zip
+/dock.xml*
+/Settings.ini*
+/*.error
+/*.tmp
+/*.txt
+/*!*/
+/.vs/
+/bin/
+/obj/

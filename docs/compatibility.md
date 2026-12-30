@@ -1,0 +1,25 @@
+# RocketDock compatibility
+
+[Home](../README.md) · [User guide](guide.md)
+
+OrbitDock is an independent x64 Windows application. You can run it without RocketDock.
+
+## Migration
+
+On first run, the dock reads `HKCU\Software\RocketDock\Icons` when present. It imports names, commands, arguments, working directories, image references, ordering and separators. A missing executable under Program Files (x86) is checked at the equivalent Program Files path. The original registry entries are left intact.
+
+OrbitDock's portable Settings.ini has its own schema. Do not replace a RocketDock INI with it. Launch settings, plug-in configuration and window behavior may need to be set again.
+
+## Themes
+
+Built-in themes are Graphite, Ice, Northern Lights, Lavender and Coal. For classic skins, OrbitDock checks the local RocketDock Skins directory under Program Files (x86). It reads background.ini, separator.ini and their referenced images. The source images remain on your PC.
+
+In a local comparison with RocketDock 1.3.5, the same 34 shortcuts and six separators were displayed using CrystalXP.net at 24 and 30 pixels. Panel dimensions were close at both sizes. Pixel rounding, icon extraction and magnification can change individual positions. All 30 installed classic skin folders loaded in that test. Third-party skins may vary.
+
+## Known differences
+
+- The UI currently uses Russian. English menu translations are in the [guide](guide.md).
+- Minimized windows appear as icons. Windows retains its own taskbar entries.
+- Window matching relies on executable paths or packaged application IDs. Shared host processes and elevated apps may behave differently.
+- A 32-bit docklet cannot be loaded directly into the x64 process. The preview does not bundle the original RocketDock plug-ins.
+- The Store picker lists installed packaged apps exposed by Windows. It does not download apps.
