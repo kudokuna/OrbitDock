@@ -25,14 +25,14 @@ partial class Dock{
  ImageSource ItemImage(Item i){
   if(i.Special!="bin"||!full)return IconFor(i);
   var tmp=i.Copy();tmp.Icon=i.FullIcon!=""?i.FullIcon:Path.Combine(old,"Icons","Recycle Bin (full).png");
-  return IconFor(tmp)??IconFor(i);
+  return File.Exists(tmp.Icon)?IconFor(tmp):StockIcon(32)??IconFor(i);
  }
  void SpecialMenu(ContextMenu m,Item i){
   if(i==null||i.Sep||!i.Actions)return;
   if(i.Special=="bin"){
    m.Items.Add(ActionItem("Открыть Корзину",()=>Run(i)));
    m.Items.Add(ActionItem("Очистить Корзину…",()=>{SHEmptyRecycleBin(hwnd,null,0);ReadBin();}));
-  }else if(i.Target!=""&&!i.Target.StartsWith("::")){
+  }else if(i.Target!=""&&!i.Target.StartsWith("::")&&i.Target!="ms-settings:"){
    m.Items.Add(ActionItem("Показать в проводнике",()=>{try{Process.Start(explorer,"/select,\""+i.Target+"\"");}catch(Exception ex){MessageBox.Show(ex.Message);}}));
    if(i.Target.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))
     m.Items.Add(ActionItem("Открыть новый экземпляр",()=>{var copy=i.Copy();copy.ForceNew=true;Run(copy);}));

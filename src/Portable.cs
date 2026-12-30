@@ -62,6 +62,8 @@ partial class Dock {
    }
   }
   if(!data.ContainsKey("OrbitDock/Format")||data["OrbitDock/Format"]!="1")throw new InvalidDataException("Неизвестный формат Settings.ini. Исходный файл сохранён.");
+  string preset;
+  if(data.TryGetValue("OrbitDock/Preset",out preset)&&preset=="Starter"&&!data.ContainsKey("OrbitDock/Items"))return Starter();
   var c=Parse<Settings>(data,"Panel");c.Fx=Parse<Effects>(data,"Effects");
   for(int i=0;i<Count(data,"OrbitDock/Items");i++)c.Items.Add(Parse<Item>(data,"Item."+i));
   for(int j=0;j<Count(data,"OrbitDock/Profiles");j++){

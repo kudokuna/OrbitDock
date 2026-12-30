@@ -6,6 +6,10 @@
 
 OrbitDock places a dock at the top of the primary monitor. If you already use RocketDock, close it first so the panels do not overlap. OrbitDock reads the current user's RocketDock registry entries only when creating a new profile. Changes are saved separately.
 
+If there is no previous profile or usable import, you get This PC, Documents, Downloads, Windows Settings and Recycle Bin. Select **Профили ярлыков → Стандартные 5 значков** to try this layout later. Save your current list as a profile first if you want to switch back after restarting. You can also undo the change immediately.
+
+For a separate portable copy, run the packaging script in the [build guide](build.md) and extract its ZIP into a new folder. Its preset takes precedence over the local profile, leaving the local layout unchanged.
+
 Right-click an icon or empty panel space to open the menu. The current interface uses Russian labels.
 
 | English action | On screen |

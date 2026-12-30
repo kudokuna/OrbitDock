@@ -34,7 +34,7 @@ public class Settings {
 partial class Dock:Window {
  static string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OrbitDock");
  static string file;
- static bool test,cancel;
+ static bool test,cancel,clean;
  static XmlSerializer xml=new XmlSerializer(typeof(Settings));
  Settings cfg;
  StackPanel row=new StackPanel{Orientation=Orientation.Horizontal};
@@ -82,6 +82,11 @@ partial class Dock:Window {
     }
     img.Freeze();cache[key]=img;return img;
    }catch{}
+  }
+  if(i.Target==computer)return StockIcon(94);
+  if(i.Target==recycle)return StockIcon(31);
+  if(i.Target=="ms-settings:"){
+   try{img=SystemIcon(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"ImmersiveControlPanel","SystemSettings.exe"));img.Freeze();cache[key]=img;return img;}catch{return StockIcon(106);}
   }
   return null;
  }
@@ -221,7 +226,7 @@ partial class Dock:Window {
   view.PreviewMouseWheel+=(s,e)=>{view.ScrollToHorizontalOffset(view.HorizontalOffset-e.Delta);e.Handled=true;};
   panel=new SkinPanel{Child=view,Padding=new Thickness(10,6,10,6),Background=new LinearGradientBrush(Color.FromArgb(240,42,49,65),Color.FromArgb(245,18,22,31),90),BorderBrush=Paint("#606B88A8"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(17)};
   var surface=new Grid{ClipToBounds=true};surface.Children.Add(panel);Content=surface;panel.MouseRightButtonUp+=(s,e)=>{if(!e.Handled){var m=Menu(null);m.PlacementTarget=panel;m.IsOpen=true;}};InitEffects();clock.Tick+=(s,e)=>{if(fx.Schedule&&applied!=ThemeAt(DateTime.Now.Hour))Refresh(false);};clock.Start();Closed+=(s,e)=>clock.Stop();
-  cfg=File.Exists(file)?Load():Import();
+  cfg=File.Exists(file)?Load():Initial(clean);
   Loaded+=(s,e)=>{SetupWindows();Refresh(!File.Exists(file));if(test)Test();};
   Closed+=(s,e)=>{SystemEvents.DisplaySettingsChanged-=Display;};
   SystemEvents.DisplaySettingsChanged+=Display;
@@ -239,7 +244,7 @@ partial class Dock:Window {
   Close();
  }
  [STAThread] static void Main(string[] args){
-  test=args.Contains("/test");cancel=args.Contains("/cancel");
+  clean=args.Contains("/clean");test=args.Contains("/test");cancel=args.Contains("/cancel");
   SelectProfile();
   bool first;
   using(var mutex=new System.Threading.Mutex(true,"Local\\OrbitDock.Panel"+(test?".Test":""),out first)){

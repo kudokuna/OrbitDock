@@ -39,3 +39,13 @@ For a manual regression pass, move the dock to each screen edge, compare a narro
 | Picker.cs | Separate Windows Forms process for installed packaged apps |
 
 The picker writes the selected application ID and display name to a per-request file. The dock checks the child process asynchronously and reads the result after exit. Closing the picker without a result leaves the layout unchanged.
+
+## Make a portable ZIP
+
+After compiling, run the following command from the checkout root.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\src\package.ps1
+```
+
+Extract `outputs\OrbitDock-Portable-x64.zip` into a new writable folder. It includes a starter Settings.ini, both executables and English documentation. Avoid extracting the preset over a customized portable profile.

@@ -9,7 +9,7 @@
   <a href="docs/compatibility.md">RocketDock compatibility</a>
 </p>
 
-OrbitDock puts desktop programs, installed Microsoft Store apps, files and folders on one animated strip along any edge of your screen. Start with an empty dock or bring over your existing RocketDock shortcuts on first launch.
+OrbitDock puts desktop programs, installed Microsoft Store apps, files and folders on one animated strip along any edge of your screen. Start with five Windows shortcuts or bring over your existing RocketDock shortcuts on first launch.
 
 **The current interface is in Russian.** The [user guide](docs/guide.md) maps English instructions to the labels you will see.
 
@@ -23,6 +23,12 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\src\build.ps1
 ```
 
 Keep `Picker.exe` next to `OrbitDock.exe`. Right-click the dock to open settings, or drag a shortcut onto **+**. No administrator access is needed for normal use.
+
+### A fresh layout
+
+<p align="center"><img src="docs/images/starter.png" width="520" alt="The five default Windows shortcuts and the add button"></p>
+
+A fresh profile starts with **This PC, Documents, Downloads, Windows Settings and Recycle Bin**. The plus button opens the add menu. To skip RocketDock import on first launch, run `OrbitDock.exe /clean`. Existing profiles always take precedence.
 
 ## Five ways to work with the dock
 

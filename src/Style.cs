@@ -128,6 +128,7 @@ partial class Dock {
    var t=new TextBox{Text="Профиль "+(cfg.Layouts.Count+1),FontSize=16,Padding=new Thickness(4),Margin=new Thickness(0,0,0,12)};p.Children.Add(t);
    var ok=Btn("Сохранить",()=>{if(string.IsNullOrWhiteSpace(t.Text))return;Profile(t.Text);d.Close();});ok.IsDefault=true;p.Children.Add(ok);d.Loaded+=(s,e)=>{t.Focus();t.SelectAll();};d.ShowDialog();
   }));
+  var reset=ActionItem("Стандартные 5 значков",()=>Restore(new Layout{Items=Starter().Items}));reset.IsEnabled=!cfg.Locked;layouts.Items.Add(reset);
   foreach(var l in cfg.Layouts){
    var entry=new MenuItem{Header=l.Name+"  ·  "+l.Items.Count};
    var use=ActionItem("Загрузить",()=>Restore(l));use.IsEnabled=!cfg.Locked;entry.Items.Add(use);
