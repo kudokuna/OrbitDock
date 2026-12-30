@@ -34,6 +34,23 @@ partial class Dock {
     child=Process.Start(new ProcessStartInfo(hostExe,args){WorkingDirectory=old,UseShellExecute=false,CreateNoWindow=true});
    }catch(Exception e){error=e.Message;}
   }
+  public bool Locked{get{return view!=null&&error==null&&view.ReadInt32(65804)!=0;}}
+  public void Locate(Dock dock){
+   if(view==null||tile==null||!tile.IsLoaded||error!=null)return;
+   var element=tile.Child as FrameworkElement;
+   if(element==null||element.ActualWidth<=0||element.ActualHeight<=0)return;
+   var start=element.PointToScreen(new Point(0,0));
+   var end=element.PointToScreen(new Point(element.ActualWidth,element.ActualHeight));
+   int v=view.ReadInt32(65808);
+   view.Write(65808,v+1);
+   view.Write(65812,(int)Math.Min(start.X,end.X));view.Write(65816,(int)Math.Min(start.Y,end.Y));
+   view.Write(65820,(int)Math.Max(start.X,end.X));view.Write(65824,(int)Math.Max(start.Y,end.Y));
+   view.Write(65828,new[]{1,3,0,2}[dock.side]);
+   view.Write(65832,dock.fx.Center<0?0:dock.fx.Center>0?2:1);
+   view.Write(65836,dock.IsVisible&&!dock.hidden?1:0);
+   System.Threading.Thread.MemoryBarrier();
+   view.Write(65808,v+2);
+  }
   public void Send(int command){
    if(view==null||child==null||child.HasExited)return;
    var h=new IntPtr(view.ReadInt32(4));int owner;
@@ -43,13 +60,14 @@ partial class Dock {
    if(error==null&&child!=null&&child.HasExited)error=L.T("Доклет остановлен. Перезапустите его через меню.");
    if(error!=null){if(tile!=null){tile.ToolTip=error;tile.Opacity=.45;}return;}
    if(view==null||tile==null)return;
+   Locate(dock);
+   var current=view.ReadInt32(65800);if(current!=pulse){pulse=current;dock.ClickFx(tile);}
    int v=view.ReadInt32(0);if(v==seq||(v&1)!=0)return;
    view.ReadArray(264,buffer,0,buffer.Length);view.ReadArray(8,name,0,name.Length);
    if(view.ReadInt32(0)!=v)return;
    frame.WritePixels(new Int32Rect(0,0,128,128),buffer,512,0);seq=v;
    var text=Encoding.Default.GetString(name).Split('\0')[0];
    if(label!=text&&text!=""){label=text;dock.SetTitle(tile,label);}
-   var current=view.ReadInt32(65800);if(current!=pulse){pulse=current;dock.ClickFx(tile);}
   }
   public void Dispose(){
    Send(-1);var p=child;
@@ -84,11 +102,17 @@ partial class Dock {
  HashSet<string> allowed=new HashSet<string>(StringComparer.OrdinalIgnoreCase){@"Docklets\RocketClock\RocketClock.dll"};
  void PluginActions(ContextMenu m,Item i){
   if(i==null||i.Special!="plugin")return;
+  m.Items.Add(ActionItem(L.T("Меню доклета"),()=>SendToPlugin(i,3)));
   m.Items.Add(ActionItem(L.T("Настроить доклет…"),()=>SendToPlugin(i,1)));
   m.Items.Add(ActionItem(L.T("Перезапустить доклет"),()=>{
    if(!allowed.Contains(i.Module)&&MessageBox.Show(L.T("Запустить ")+i.Module+"?","OrbitDock",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
    allowed.Add(i.Module);StopPlugin(i);Refresh(false);
   }));
+ }
+ bool PluginLocked(Border tile){
+  if(tile==null)return false;
+  var item=tile.Tag as Item;Plugin plugin;
+  return item!=null&&item.Special=="plugin"&&sessions.TryGetValue(item,out plugin)&&plugin.Locked;
  }
  void SendToPlugin(Item i,int cmd){Plugin p;if(sessions.TryGetValue(i,out p))p.Send(cmd);}
  void StopPlugin(Item i){Plugin p;if(sessions.TryGetValue(i,out p)){sessions.Remove(i);p.Dispose();}}

@@ -34,7 +34,7 @@ partial class Dock {
  [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]static extern int GetApplicationUserModelId(IntPtr p,ref int size,StringBuilder name);
  [DllImport("user32.dll")]static extern bool RegisterHotKey(IntPtr h,int id,uint mods,uint key);
  [DllImport("user32.dll")]static extern bool UnregisterHotKey(IntPtr h,int id);
- class AppWindow{public IntPtr h;public string path,title,app;public bool minimized;}
+ class AppWindow{public int processId;public IntPtr h;public string path,title,app;public bool minimized;}
  List<AppWindow> windows=new List<AppWindow>();
  readonly DispatcherTimer monitor=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(1000)};
  bool hot,scanning;
@@ -50,7 +50,7 @@ partial class Dock {
    try{
     int n=1024;var path=new StringBuilder(n);if(!QueryFullProcessImageName(proc,0,path,ref n))return true;
     n=512;var app=new StringBuilder(n);string a=GetApplicationUserModelId(proc,ref n,app)==0?app.ToString():"";
-    result.Add(new AppWindow{h=h,path=path.ToString(),title=title.ToString(),app=a,minimized=IsIconic(h)});
+    result.Add(new AppWindow{h=h,processId=id,path=path.ToString(),title=title.ToString(),app=a,minimized=IsIconic(h)});
    }finally{CloseHandle(proc);}
    return true;
   },IntPtr.Zero);

@@ -67,7 +67,7 @@ partial class Dock {
   return new DoubleAnimation(v,TimeSpan.FromMilliseconds(ms)){EasingFunction=new QuadraticEase{EasingMode=EasingMode.EaseOut}};
  }
  void Zoom(Border target){
-  if(focusTile==target)return;
+  if(focusTile==target||PluginLocked(target))return;
   focusTile=target;
   int index=target==null?-100:row.Children.IndexOf(target);
   double delta=Math.Max(0,fx.Max-unit);

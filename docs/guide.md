@@ -74,7 +74,7 @@ The Recycle Bin has separate selectors for its empty and full states. On a porta
 
 ## Minimized windows
 
-Enable **General → Show minimized windows on the dock** and **Show window thumbnails**. Drag a thumbnail between shortcuts to change its position. Click to restore the window. Dragging a thumbnail off the dock leaves the window open. Hold Ctrl as you minimize to skip the dock once. Ctrl+Alt+Shift toggles a persistent exclusion. Clear exclusions on the General page to restore eligibility.
+Enable **General → Show minimized windows on the dock** and **Show window thumbnails**. Drag a thumbnail between shortcuts to change its position. Click to restore the window. The context menu offers Restore and Close window. Closing requests a normal close so the program can prompt about unsaved changes. Dragging a thumbnail off the dock leaves the window open. Hold Ctrl as you minimize to skip the dock once. Ctrl+Alt+Shift toggles a persistent exclusion. Clear exclusions on the General page to restore eligibility.
 
 ## Add a local skin
 
@@ -92,3 +92,7 @@ BottomMargin=8
 ```
 
 An optional separator.ini can specify a second image under [Separator] with Image=separator.png. The default divider appears when this file is missing.
+
+## Move a separator
+
+Right-click a tile and choose **Add item → Separator**. Point at the space around the line until it highlights. Hold the left button and drag toward the location you want. The blue edge shows whether the separator will land before or after the target. This also works at the ends of a classic dock and on vertical panels. With icons locked, right-click the line and enable **Allow moving separators** to move dividers independently. Hold Ctrl for a one-time move. Use **Undo layout change** to reverse the last move.

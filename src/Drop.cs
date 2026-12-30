@@ -39,12 +39,13 @@ partial class Dock{
   }
  }
  bool CanMove{get{return !cfg.Locked||(Keyboard.Modifiers&ModifierKeys.Control)!=0;}}
+ bool Movable(Item item){return CanMove||(item.Sep&&cfg.FreeDividers);}
  bool escapeDrag;
  void DragItem(Border tile,Item i){
   pressed=null;dragging=true;escapeDrag=false;
   try{
    var result=DragDrop.DoDragDrop(tile,new DataObject("OrbitDock.Move",cfg.Items.IndexOf(i).ToString()),DragDropEffects.Move);
-   if(result==DragDropEffects.None&&!escapeDrag&&Mouse.LeftButton==MouseButtonState.Released&&cfg.Items.Contains(i)){
+   if((!cfg.Locked||!i.Sep)&&result==DragDropEffects.None&&!escapeDrag&&Mouse.LeftButton==MouseButtonState.Released&&cfg.Items.Contains(i)){
     var p=Mouse.GetPosition(panel);
     if(p.X< -28||p.Y< -28||p.X>panel.ActualWidth+28||p.Y>panel.ActualHeight+28){
      Remember();cfg.Items.Remove(i);Refresh();
@@ -87,6 +88,18 @@ partial class Dock{
    }
   }catch(OperationCanceledException){}catch(Exception ex){MessageBox.Show(ex.Message,"OrbitDock");}
  }
+ static bool AfterTile(Border tile,DragEventArgs e){
+  return tile.Tag!=null&&e.GetPosition(tile).X>=tile.ActualWidth/2;
+ }
+ void MovePinned(int from,int slot){
+  if(from<0||from>=cfg.Items.Count)return;
+  if(from<slot)slot--;
+  slot=Math.Max(0,Math.Min(slot,cfg.Items.Count-1));
+  if(from==slot)return;
+  Remember();
+  var x=cfg.Items[from];cfg.Items.RemoveAt(from);cfg.Items.Insert(slot,x);
+  Refresh();
+ }
  void AcceptDrop(Border b,Item i){
   b.AllowDrop=true;
   b.QueryContinueDrag+=(s,e)=>{if(e.EscapePressed)escapeDrag=true;};
@@ -94,7 +107,14 @@ partial class Dock{
    bool files=e.Data.GetDataPresent(DataFormats.FileDrop);
    bool action=files&&Handles(i)&&Math.Abs(e.GetPosition(b).X-b.ActualWidth/2)<Math.Max(6,b.ActualWidth*.27)&&!Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
    e.Effects=files?(action||CanMove?DragDropEffects.Copy:DragDropEffects.None):dragging?DragDropEffects.Move:DragDropEffects.None;
-   b.BorderBrush=action?Brushes.Turquoise:Brushes.DeepSkyBlue;b.BorderThickness=action?new Thickness(2):new Thickness(2,0,0,0);
+   bool after=AfterTile(b,e);
+   b.BorderBrush=action?Brushes.Turquoise:Brushes.DeepSkyBlue;
+   b.BorderThickness=action?new Thickness(2):after?new Thickness(0,0,2,0):new Thickness(2,0,0,0);
+   if(wide){
+    var position=e.GetPosition(row).X-view.HorizontalOffset;
+    if(position<14)view.ScrollToHorizontalOffset(view.HorizontalOffset-10);
+    if(position>view.ViewportWidth-14)view.ScrollToHorizontalOffset(view.HorizontalOffset+10);
+   }
    e.Handled=true;
   };
   b.DragLeave+=(s,e)=>b.BorderThickness=new Thickness(0);
@@ -102,6 +122,7 @@ partial class Dock{
    if(dragging&&movingWindow!=IntPtr.Zero){b.BorderThickness=new Thickness(0);e.Handled=true;MoveMini(movingWindow,b);return;}
    int idx=i==null?cfg.Items.Count:cfg.Items.IndexOf(i);
    if(idx<0)idx=row.Children.OfType<Border>().TakeWhile(t=>t!=b).Count(t=>t.Tag is Item&&cfg.Items.Contains((Item)t.Tag));
+   if(AfterTile(b,e)&&i!=null&&cfg.Items.Contains(i))idx++;
    bool center=Math.Abs(e.GetPosition(b).X-b.ActualWidth/2)<Math.Max(6,b.ActualWidth*.27);
    b.BorderThickness=new Thickness(0);e.Handled=true;
    if(e.Data.GetDataPresent(DataFormats.FileDrop)){
@@ -114,7 +135,7 @@ partial class Dock{
     }else PinPaths(files,idx);
    }else if(dragging){
     int from;if(!int.TryParse(e.Data.GetData("OrbitDock.Move") as string,out from)||from<0||from>=cfg.Items.Count)return;
-    Remember();var x=cfg.Items[from];cfg.Items.RemoveAt(from);cfg.Items.Insert(Math.Min(idx,cfg.Items.Count),x);Refresh();
+    MovePinned(from,idx);
    }
   };
  }

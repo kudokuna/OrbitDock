@@ -1,4 +1,4 @@
-﻿#define WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <objidl.h>
 #include <gdiplus.h>
@@ -8,7 +8,7 @@
 #include <commdlg.h>
 using namespace Gdiplus;
 #define API extern "C" __declspec(dllexport)
-struct Shared {volatile LONG seq; DWORD window;char label[256];BYTE pixels[128*128*4];};
+struct Shared {volatile LONG seq; DWORD window;char label[256];BYTE pixels[128*128*4];LONG attention,locked,version;RECT rect;LONG side,align,shown;};
 static Shared *shared;
 static HMODULE mod;
 static void *instance;
@@ -19,6 +19,24 @@ static Image *baseImg,*overlay;
 static CRITICAL_SECTION guard;
 static bool changed=true;
 static int edge;
+static int alignment=1;
+static bool visible=true;
+static RECT bounds={0,0,128,128};
+static void SyncTile(){
+ LONG version=shared->version;
+ if(!version||(version&1))return;
+ MemoryBarrier();
+ RECT rect=shared->rect;
+ int nextEdge=shared->side,nextAlign=shared->align;
+ BOOL shown=shared->shown;
+ MemoryBarrier();
+ if(version!=shared->version||rect.right<=rect.left||rect.bottom<=rect.top)return;
+ if(!EqualRect(&rect,&bounds)){
+  bounds=rect;
+  SetWindowPos(wnd,NULL,rect.left,rect.top,rect.right-rect.left,rect.bottom-rect.top,SWP_NOACTIVATE|SWP_NOZORDER);
+ }
+ edge=nextEdge;alignment=nextAlign;visible=shown!=0;
+}
 static void Publish(){
  EnterCriticalSection(&guard);
  if(changed){
@@ -39,11 +57,11 @@ API void WINAPI DockletGetRelativeFolder(HWND h,char *p){lstrcpynA(p,folder,MAX_
 API void WINAPI DockletSetLabel(HWND h,char *s){EnterCriticalSection(&guard);lstrcpynA(caption,s?s:"",256);changed=true;LeaveCriticalSection(&guard);}
 API int WINAPI DockletGetLabel(HWND h,char *s){lstrcpynA(s,caption,256);return lstrlenA(s);}
 API BOOL WINAPI DockletGetRect(HWND h,RECT *r){return GetWindowRect(h,r);}
-API BOOL WINAPI DockletIsVisible(HWND h){return TRUE;}
+API BOOL WINAPI DockletIsVisible(HWND h){return visible;}
 API int WINAPI DockletQueryDockEdge(HWND h){return edge;}
-API int WINAPI DockletQueryDockAlign(HWND h){return 1;}
-API void WINAPI DockletDoAttentionAnimation(HWND h){InterlockedIncrement((LONG*)((BYTE*)shared+65800));}
-API void WINAPI DockletLockMouseEffect(HWND h,BOOL lock){}
+API int WINAPI DockletQueryDockAlign(HWND h){return alignment;}
+API void WINAPI DockletDoAttentionAnimation(HWND h){InterlockedIncrement(&shared->attention);}
+API void WINAPI DockletLockMouseEffect(HWND h,BOOL lock){InterlockedExchange(&shared->locked,lock?1:0);}
 API BOOL WINAPI DockletBrowseForImage(HWND h,char *p,char *dir){
  OPENFILENAMEA o={};o.lStructSize=sizeof o;o.hwndOwner=h;o.lpstrFile=p;o.nMaxFile=MAX_PATH;
  o.lpstrInitialDir=dir;o.lpstrFilter="Images\0*.png;*.bmp;*.ico;*.jpg\0\0";o.Flags=OFN_FILEMUSTEXIST|OFN_NOCHANGEDIR;return GetOpenFileNameA(&o);
@@ -68,7 +86,15 @@ static LRESULT CALLBACK Proc(HWND h,UINT m,WPARAM w,LPARAM l){
  if(!instance)return DefWindowProcA(h,m,w,l);
  if(m==WM_APP+41){
   if(w==1){auto f=FN("OnConfigure",BOOL,void*);if(f)f(instance);Save();}
-  else{POINT p={64,64};SIZE sz={128,128};auto f=FN(w==2?"OnDoubleClick":"OnLeftButtonClick",BOOL,void*,POINT*,SIZE*);if(f)f(instance,&p,&sz);}
+  else{
+   SyncTile();
+   SIZE sz={bounds.right-bounds.left,bounds.bottom-bounds.top};
+   POINT p={LOWORD(l),HIWORD(l)};
+   if(!l){p.x=sz.cx/2;p.y=sz.cy/2;}
+   const char *eventName=w==2?"OnDoubleClick":w==3?"OnRightButtonClick":w==4?"OnLeftButtonHeld":"OnLeftButtonClick";
+   auto mouse=FN(eventName,BOOL,void*,POINT*,SIZE*);
+   if(mouse)mouse(instance,&p,&sz);
+  }
   return 0;
  }
  auto fn=FN("OnProcessMessage",void,void*,HWND,UINT,WPARAM,LPARAM);
@@ -77,7 +103,7 @@ static LRESULT CALLBACK Proc(HWND h,UINT m,WPARAM w,LPARAM l){
 }
 static void CALLBACK Tick(HWND,UINT,UINT_PTR,DWORD){
  if(WaitForSingleObject(parent,0)!=WAIT_TIMEOUT){PostQuitMessage(0);return;}
- Publish();
+ SyncTile();Publish();
 }
 int main(int argc,char** argv){
  if(argc!=7)return 1;
@@ -101,6 +127,7 @@ int main(int argc,char** argv){
  wnd=CreateWindowA(c.lpszClassName,"",WS_POPUP,0,0,128,128,NULL,NULL,c.hInstance,NULL);
  if(!wnd)return 8;
  shared->window=(DWORD)(UINT_PTR)wnd;
+ SyncTile();
  if(argv[5][0])DockletSetImageFile(wnd,argv[5]);
  char group[]="Orbit";
  BOOL restore=GetFileAttributesA(config)!=INVALID_FILE_ATTRIBUTES;

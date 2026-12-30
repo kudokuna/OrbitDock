@@ -28,7 +28,7 @@ public class Settings {
  public string IconFolders="";
  public List<Item> Items=new List<Item>();
  public Effects Fx=new Effects();
- public List<Layout> Layouts=new List<Layout>();public bool Locked;
+ public List<Layout> Layouts=new List<Layout>();public bool Locked,FreeDividers;
  public int Size=36;
  public bool Bottom=false;
  public string ScreenName="";
@@ -141,6 +141,10 @@ partial class Dock:Window {
   MoreItems(add,at);PluginMenu(add,at);
   add.Items.Add(ActionItem(L.T("Разделитель"),()=>Add(new Item{Sep=true},at)));
   add.IsEnabled=!cfg.Locked;m.Items.Add(add);SpecialMenu(m,i);PluginActions(m,i);
+  if(i!=null&&i.Sep){
+   var free=ActionItem(L.T("Разрешить перемещение разделителей"),()=>{cfg.FreeDividers=!cfg.FreeDividers;Refresh();});
+   free.IsChecked=cfg.FreeDividers;m.Items.Add(free);
+  }
   if(i!=null&&!i.Sep&&!cfg.Locked)m.Items.Add(ActionItem(L.T("Свойства значка…"),()=>Edit(i,at)));
   if(i!=null&&!cfg.Locked)m.Items.Add(ActionItem(L.T("Убрать с панели"),()=>{Remember();cfg.Items.Remove(i);Refresh();}));
   m.Items.Add(new Separator());
@@ -165,7 +169,18 @@ partial class Dock:Window {
  void Tile(Item i,double size){
   bool sep=i!=null&&i.Sep;
   var b=new BadgeTile{Width=sep?(classic?size*.5:12):size+gap,Height=size+10,Background=Brushes.Transparent,CornerRadius=new CornerRadius(9),Tag=i};
-  if(sep)b.Child=Divider(size);
+  if(sep){
+   b.Child=Divider(size);
+   if(cfg.Locked&&!cfg.FreeDividers)b.ToolTip=L.T("Удерживайте Ctrl и перетащите разделитель");
+   b.MouseEnter+=(s,e)=>{
+    Zoom(null);
+    if(Movable(i)){
+     b.Cursor=vertical?Cursors.SizeNS:Cursors.SizeWE;
+     b.Background=Paint("#3865BFFF");
+    }
+   };
+   b.MouseLeave+=(s,e)=>{b.Background=Brushes.Transparent;b.Cursor=null;};
+  }
   else{
    var src=i==null?null:i.Special=="plugin"?PluginImage(i,b):ItemImage(i);
    FrameworkElement visual;
@@ -181,13 +196,19 @@ partial class Dock:Window {
    SetTitle(b,i==null?L.T("Добавить элемент"):i.Name);
   }
   b.MouseRightButtonUp+=(s,e)=>{e.Handled=true;var m=Menu(i);m.PlacementTarget=b;m.IsOpen=true;};
-  b.MouseLeftButtonDown+=(s,e)=>{start=e.GetPosition(row);pressed=i;};
+  b.MouseLeftButtonDown+=(s,e)=>{
+   start=e.GetPosition(row);pressed=i;
+   if(sep&&Movable(i)){b.CaptureMouse();e.Handled=true;}
+  };
+  b.LostMouseCapture+=(s,e)=>{if(sep&&pressed==i)pressed=null;};
   b.MouseMove+=(s,e)=>{
-   if(CanMove&&i!=null&&pressed==i&&e.LeftButton==MouseButtonState.Pressed&&(e.GetPosition(row)-start).Length>6){
+   if(i!=null&&Movable(i)&&pressed==i&&e.LeftButton==MouseButtonState.Pressed&&(e.GetPosition(row)-start).Length>6){
+    if(b.IsMouseCaptured)b.ReleaseMouseCapture();
     DragItem(b,i);
    }
   };
   b.MouseLeftButtonUp+=(s,e)=>{
+   if(b.IsMouseCaptured)b.ReleaseMouseCapture();
    if(i==null){var m=Menu(null);m.PlacementTarget=b;m.IsOpen=true;}
    else if(pressed==i&&!sep){ClickFx(b);Run(i);}
    pressed=null;

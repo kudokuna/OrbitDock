@@ -96,6 +96,20 @@ partial class Dock {
   draw.Stop();foreach(var m in mini)if(m.thumb!=IntPtr.Zero)DwmUnregisterThumbnail(m.thumb);
   mini.Clear();
  }
+ [DllImport("user32.dll",SetLastError=true,EntryPoint="PostMessageW")]
+ static extern bool RequestWindowMessage(IntPtr target,uint message,IntPtr wParam,IntPtr lParam);
+ static bool SameWindow(AppWindow window){
+  int owner;
+  return window.processId!=0&&GetWindowThreadProcessId(window.h,out owner)!=0&&owner==window.processId;
+ }
+ static void RequestClose(AppWindow window){
+  const uint WM_CLOSE=0x0010;
+  if(!SameWindow(window))return;
+  if(RequestWindowMessage(window.h,WM_CLOSE,IntPtr.Zero,IntPtr.Zero))return;
+  int error=Marshal.GetLastWin32Error();
+  if(IsWindow(window.h))
+   MessageBox.Show(new System.ComponentModel.Win32Exception(error).Message,"OrbitDock");
+ }
  void MinTiles(double size){
   if(!fx.Minimized)return;
   foreach(var h in order){
@@ -107,7 +121,7 @@ partial class Dock {
    b.Child=im;SetTitle(b,w.title);
    b.MouseEnter+=(s,e)=>Zoom(b);b.MouseLeave+=(s,e)=>{if(focusTile==b)Zoom(null);};
    b.MouseLeftButtonDown+=(s,e)=>{pressed=item;start=e.GetPosition(row);};
-   b.MouseLeftButtonUp+=(s,e)=>{if(pressed==item&&IsWindow(h))ActivateWindow(h);pressed=null;};
+   b.MouseLeftButtonUp+=(s,e)=>{if(pressed==item&&SameWindow(w))ActivateWindow(h);pressed=null;};
    b.MouseMove+=(s,e)=>{
     if(pressed!=item||!CanMove||e.LeftButton!=MouseButtonState.Pressed||(e.GetPosition(row)-start).Length<=6)return;
     pressed=null;dragging=true;movingWindow=h;
@@ -116,7 +130,8 @@ partial class Dock {
    };
    b.MouseRightButtonUp+=(s,e)=>{
     e.Handled=true;var menu=new ContextMenu{PlacementTarget=b};menu.Opened+=(a,z)=>menus++;menu.Closed+=(a,z)=>menus--;
-    menu.Items.Add(ActionItem(L.T("Восстановить"),()=>{if(IsWindow(h))ActivateWindow(h);}));
+    menu.Items.Add(ActionItem(L.T("Восстановить"),()=>{if(SameWindow(w))ActivateWindow(h);}));
+    menu.Items.Add(ActionItem(L.T("Закрыть окно"),()=>RequestClose(w)));
     menu.Items.Add(ActionItem(L.T("Не показывать это приложение"),()=>{ToggleExclusion(Identity(w));UpdateWindows();}));
     menu.Items.Add(ActionItem(L.T("Настройки панели…"),Options));menu.IsOpen=true;
    };

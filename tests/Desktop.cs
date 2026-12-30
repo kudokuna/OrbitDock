@@ -76,6 +76,37 @@ partial class Dock {
    if(Directory.Exists(System.IO.Path.Combine(old,"Icons")))Require(File.Exists(destination.Text),"Choose installed icon");
    }
    cfg.Fx.Minimized=true;cfg.Fx.LivePreview=false;
+   var prior=cfg.Items.ToList();
+   var dividerA=new Item{Sep=true,Name="A"};
+   var dividerB=new Item{Sep=true,Name="B"};
+   cfg.Items.Insert(1,dividerA);cfg.Items.Insert(2,dividerB);
+   cfg.Locked=true;cfg.FreeDividers=false;
+   var dividerMenu=Menu(dividerA);
+   var allow=dividerMenu.Items.OfType<MenuItem>().First(t=>t.Header.ToString()==L.T("Разрешить перемещение разделителей"));
+   allow.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+   Require(Movable(dividerA)&&!Movable(prior.First())&&Load().FreeDividers,"Unlock only separators via menu");
+   foreach(int edge in new[]{0,1,2,3}){
+    cfg.Fx.Side=edge;Refresh(false);UpdateLayout();
+    MovePinned(1,cfg.Items.Count);
+    Require(cfg.Items.Last()==dividerA&&Load().Items.Last().Sep,"Move divider to end "+edge);
+    MovePinned(cfg.Items.Count-1,0);
+    Require(cfg.Items.First()==dividerA&&cfg.Items[2]==dividerB,"Move divider to start "+edge);
+    MovePinned(0,2);
+    Require(cfg.Items[1]==dividerA&&cfg.Items[2]==dividerB,"Adjacent dividers "+edge);
+    Require(Load().Items.Where(x=>x.Sep).Select(x=>x.Name).SequenceEqual(new[]{"A","B"}),"Persist divider order "+edge);
+    Require(cfg.Items.Where(x=>!x.Sep).SequenceEqual(prior),"Keep shortcut order "+edge);
+   }
+   MovePinned(1,4);Undo();
+   Require(cfg.Items[1].Sep&&cfg.Items[1].Name=="A","Undo divider move");
+   cfg.Locked=false;cfg.FreeDividers=false;cfg.Items=prior;cfg.Fx.Side=0;Refresh();
+   var sample=new Window{Width=270,Height=150,Title="OrbitDock test window"};
+   sample.Show();
+   var fixture=new AppWindow{h=new System.Windows.Interop.WindowInteropHelper(sample).Handle,processId=-1};
+   RequestClose(fixture);await Task.Delay(90);
+   Require(sample.IsVisible,"Ignore stale window handle");
+   fixture.processId=System.Diagnostics.Process.GetCurrentProcess().Id;
+   RequestClose(fixture);await Task.Delay(150);
+   Require(!sample.IsVisible&&IsLoaded,"Close only selected sample window");
    var a=new AppWindow{h=new IntPtr(501),path="First",title="A",app="",minimized=true};
    var b=new AppWindow{h=new IntPtr(502),path="Second",title="B",app="",minimized=true};
    var list=new List<AppWindow>{a,b};
