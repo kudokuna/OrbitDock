@@ -13,6 +13,47 @@ class SkinPanel:Border {
  public BitmapSource[] parts;
  public int L,R,T,B,ol,oright,ot,ob;
  public double alpha=1;
+ public int vintage;
+ static LinearGradientBrush Gradient(params string[] colors){
+  var brush=new LinearGradientBrush{StartPoint=new Point(0,0),EndPoint=new Point(0,1)};
+  for(int j=0;j<colors.Length;j++){
+   brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(colors[j]),j/(double)(colors.Length-1)));
+  }
+  brush.Freeze();
+  return brush;
+ }
+ static readonly Brush silver=Gradient("#FBFDFF","#BCC8D4","#828E9E","#C4CFDC","#8293A6");
+ static readonly Brush midnight=Gradient("#C857829B","#DE243A52","#EF091625","#DD101E2B");
+ static readonly Brush timber=Gradient("#F1CC88","#B97939","#764123","#BE7C37","#62331D");
+ static readonly Brush shine=Gradient("#AFFFFFFF","#12FFFFFF");
+ static readonly Pen rim=new Pen(new SolidColorBrush(Color.FromArgb(150,255,255,255)),1);
+ static readonly Pen stripeStrong=new Pen(new SolidColorBrush(Color.FromArgb(26,255,255,255)),1);
+ static readonly Pen stripe=new Pen(new SolidColorBrush(Color.FromArgb(13,255,255,255)),1);
+ static readonly Pen groove=new Pen(new SolidColorBrush(Color.FromArgb(80,19,27,36)),1);
+ void DrawClassic(DrawingContext dc){
+  double w=ActualWidth,h=ActualHeight;if(w<4||h<4)return;
+  double radius=vintage==1?7:vintage==2?12:4;
+  var box=new Rect(1,1,w-2,h-2);
+  dc.DrawRoundedRectangle(vintage==1?silver:vintage==2?midnight:timber,rim,box,radius,radius);
+  dc.PushClip(new RectangleGeometry(box,radius,radius));
+  if(vintage==1){
+   for(int j=2;j<h;j+=2)dc.DrawLine(j%6==0?stripeStrong:stripe,new Point(0,j+.5),new Point(w,j+.5));
+  }
+  if(vintage==3){
+   for(int j=0;j<12;j++){
+    double y=h*(j+.5)/12;
+    var line=new StreamGeometry();
+    using(var path=line.Open()){
+     path.BeginFigure(new Point(0,y),false,false);
+     for(int k=0;k<w;k+=140)path.BezierTo(new Point(k+45,y+3),new Point(k+95,y-3),new Point(k+140,y),true,true);
+    }
+    dc.DrawGeometry(null,groove,line);
+   }
+  }
+  dc.DrawRoundedRectangle(shine,null,new Rect(1,1,w-2,h*.46),radius,radius);
+  dc.DrawRoundedRectangle(null,groove,new Rect(2,2,w-4,h-4),radius,radius);
+  dc.Pop();
+ }
  public void Load(string dir){
   parts=null;InvalidateVisual();
   if(dir==null)return;
@@ -47,7 +88,8 @@ class SkinPanel:Border {
  }
  protected override void OnRender(DrawingContext dc){
   dc.PushOpacity(alpha);
-  if(parts==null)base.OnRender(dc);
+  if(vintage>0)DrawClassic(dc);
+  else if(parts==null)base.OnRender(dc);
   else{
    double w=ActualWidth,h=ActualHeight;
    double[] x={-ol,Math.Min(w/2,L-ol),Math.Max(w/2,w-R+oright),w+oright},y={-ot,Math.Min(h/2,T-ot),Math.Max(h/2,h-B+ob),h+ob};
@@ -60,8 +102,9 @@ class SkinPanel:Border {
 }
 partial class Dock {
  static string[] modern={"Графит","Лёд","Северное сияние","Лаванда","Уголь"};
+ static string[] retro={"Хром","Полуночное стекло","Орех"};
  static string skins{get{return Path.Combine(old,"Skins");}}
- string[] themes=modern.Concat(Directory.Exists(skins)?Directory.GetDirectories(skins).Select(x=>"RocketDock · "+Path.GetFileName(x)).OrderBy(x=>x):Enumerable.Empty<string>()).ToArray();
+ string[] themes=modern.Concat(retro).Concat(Directory.Exists(skins)?Directory.GetDirectories(skins).Select(x=>"RocketDock · "+Path.GetFileName(x)).OrderBy(x=>x):Enumerable.Empty<string>()).ToArray();
  string applied;
  BitmapSource divider;
  DispatcherTimer clock=new DispatcherTimer{Interval=TimeSpan.FromSeconds(30)};
@@ -72,12 +115,14 @@ partial class Dock {
   panel.alpha=fx.Glass/100.0;panel.InvalidateVisual();
   string name=ThemeAt(DateTime.Now.Hour);
   if(name==applied)return;
-  applied=name;divider=null;panel.Load(null);
+  applied=name;panel.vintage=0;divider=null;panel.Load(null);
   if(name.StartsWith("RocketDock · ")&&themes.Contains(name)){
    var dir=Path.Combine(skins,name.Substring("RocketDock · ".Length));
    try{panel.Load(dir);divider=SkinPanel.Read(dir,SkinPanel.Ini(dir,"separator"));return;}
    catch(Exception){panel.Load(null);}
   }
+  panel.vintage=Array.IndexOf(retro,name)+1;
+  if(panel.vintage>0)return;
   int n=Math.Max(0,Array.IndexOf(modern,name));
   string[] top={"#2A3141","#FAFDFF","#114B57","#503F72","#202020"},bottom={"#12161F","#BBCFE3","#17223B","#241F42","#070707"};
   panel.Background=new LinearGradientBrush((Color)ColorConverter.ConvertFromString(top[n]),(Color)ColorConverter.ConvertFromString(bottom[n]),90);
@@ -190,15 +235,20 @@ partial class Dock {
  TextBox Field(StackPanel p,string label,string value,string kind){
   Note(p,label);var line=new DockPanel{Margin=new Thickness(0,5,0,0)};p.Children.Add(line);
   var text=new TextBox{Text=value,Padding=new Thickness(5),VerticalContentAlignment=VerticalAlignment.Center};
+  if(kind=="image"){
+   var gallery=Btn(L.T("Библиотека…"),()=>Gallery(Window.GetWindow(text),text));
+   DockPanel.SetDock(gallery,System.Windows.Controls.Dock.Right);line.Children.Add(gallery);
+  }
   if(kind!=""){
    var b=Btn("…",()=>{
     if(kind=="dir"){using(var d=new System.Windows.Forms.FolderBrowserDialog()){if(d.ShowDialog()==System.Windows.Forms.DialogResult.OK)text.Text=d.SelectedPath;}}
-    else{var d=new Microsoft.Win32.OpenFileDialog();if(kind=="image")d.Filter=L.T("Значки|*.png;*.ico;*.exe;*.lnk;*.jpg;*.bmp");if(d.ShowDialog()==true)text.Text=d.FileName;}
+    else{var d=new Microsoft.Win32.OpenFileDialog();if(kind=="image")d.Filter=L.T("Значки|*.png;*.ico;*.exe;*.lnk;*.jpg;*.bmp;*.jpeg;*.gif;*.tiff");if(d.ShowDialog()==true)text.Text=d.FileName;}
    });DockPanel.SetDock(b,System.Windows.Controls.Dock.Right);line.Children.Add(b);
   }
   line.Children.Add(text);return text;
  }
  void Edit(Item original,int at){
+  draftFolders=cfg.IconFolders;
   var x=original==null?new Item():original.Copy();
   var w=new Window{Title=L.T("Свойства значка"),Owner=this,Width=510,SizeToContent=SizeToContent.Height,MaxHeight=SystemParameters.WorkArea.Height-20,WindowStartupLocation=WindowStartupLocation.CenterScreen,Topmost=true,Background=Paint("#182130"),FontSize=14};
   var p=new StackPanel{Margin=new Thickness(20)};w.Content=new ScrollViewer{Content=p,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
@@ -218,6 +268,7 @@ partial class Dock {
    if(normal&&string.IsNullOrWhiteSpace(target.Text)){target.Focus();return;}
    if(normal){x.Target=target.Text.Trim().Trim('"');x.Dir=dir.Text.Trim();x.Args=args.Text;x.WindowMode=mode.SelectedIndex;}
    x.Name=string.IsNullOrWhiteSpace(name.Text)?Path.GetFileNameWithoutExtension(target.Text):name.Text.Trim();x.Icon=icon.Text.Trim();
+   cfg.IconFolders=draftFolders;
    if(original==null)Add(x,at);else{Remember();cfg.Items[cfg.Items.IndexOf(original)]=x;cache.Clear();Refresh();}
    w.Close();
   });ok.IsDefault=true;p.Children.Add(ok);w.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape)w.Close();};w.ShowDialog();

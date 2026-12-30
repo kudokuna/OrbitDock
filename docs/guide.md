@@ -10,7 +10,7 @@ If there is no previous profile or usable import, you get This PC, Documents, Do
 
 For a separate portable copy, run the packaging script in the [build guide](build.md) and extract its ZIP into a new folder. Its preset takes precedence over the local profile, leaving the local layout unchanged.
 
-Right-click an icon or empty panel space to open the menu. The current interface uses Russian labels.
+Right-click an icon or empty panel space to open the menu. Under **General → Language after saving**, choose English or Russian and save. Auto follows the Windows display language, with Russian as the fallback.
 
 | English action | On screen |
 | --- | --- |
@@ -65,3 +65,13 @@ Profiles contain paths and launch arguments. Keep them out of public bug reports
 ### Optional clock
 
 If Bridge.exe and a local RocketDock installation are available, look under **Добавить элемент → Доклеты → RocketClock**. The clock runs in a separate process. Right-click its icon to open the configuration command or restart it. Removing the shortcut stops that instance.
+
+## Browse your icons
+
+Right-click a shortcut, choose **Icon properties** and click **Library** beside the image field. Choose a folder from the list or press **+** to add your own. Type part of a filename, check the preview and click **Choose**. Save the shortcut to keep the selection. The minus button removes a folder from the list and leaves its files on disk. The gallery shows up to 500 matches at a time. Use a more specific search for larger collections.
+
+The Recycle Bin has separate selectors for its empty and full states. On a portable installation, keep your custom pictures inside the program folder so that the profile can store relative paths.
+
+## Minimized windows
+
+Enable **General → Show minimized windows on the dock** and **Show window thumbnails**. Drag a thumbnail between shortcuts to change its position. Click to restore the window. Dragging a thumbnail off the dock leaves the window open. Hold Ctrl as you minimize to skip the dock once. Ctrl+Alt+Shift toggles a persistent exclusion. Clear exclusions on the General page to restore eligibility.

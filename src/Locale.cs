@@ -12,6 +12,11 @@ internal static class L {
   return English&&text!=null&&translations.TryGetValue(text,out value)?value:text;
  }
  static readonly Dictionary<string,string> translations=new Dictionary<string,string>(StringComparer.Ordinal){
+  {"Библиотека…","Library…"},
+  {"Библиотека значков","Icon library"},
+  {"Убрать папку из списка","Remove folder from list"},
+  {"Добавить папку","Add folder"},
+  {"Выбрать","Choose"},
   {"Подписи","Captions"},
   {"Предпросмотр","Preview"},
   {"Показывать названия значков","Show icon labels"},
@@ -37,6 +42,9 @@ internal static class L {
   {"Открыть в «","Open with «"},
   {"Скопировать в «","Copy to «"},
   {"Добавить ярлыки","Add shortcuts"},
+  {"Хром","Chrome"},
+  {"Полуночное стекло","Midnight Glass"},
+  {"Орех","Walnut"},
   {"Графит","Graphite"},
   {"Уголь","Coal"},
   {"Сверху","Top"},
@@ -138,7 +146,7 @@ internal static class L {
   {"Новый ярлык…","New shortcut…"},
   {"Настройки","Settings"},
   {"Выход","Quit"},
-  {"Значки|*.png;*.ico;*.exe;*.lnk;*.jpg;*.bmp","Icons|*.png;*.ico;*.exe;*.lnk;*.jpg;*.bmp"},
+  {"Значки|*.png;*.ico;*.exe;*.lnk;*.jpg;*.bmp;*.jpeg;*.gif;*.tiff","Icons|*.png;*.ico;*.exe;*.lnk;*.jpg;*.bmp;*.jpeg;*.gif;*.tiff"},
   {"Свойства значка","Icon properties"},
   {"Название","Name"},
   {"Пустая корзина","Empty Recycle Bin"},

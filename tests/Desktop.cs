@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.IO;
 using System.Windows;
@@ -36,6 +36,26 @@ partial class Dock {
    ((Button)((StackPanel)root.Children[1]).Children[2]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
    Require(!L.English&&Load().Fx.Language=="ru","Russian saved");
    Options();preview.Language="en";prefs.Close();Require(!L.English,"Cancel language");
+   foreach(string theme in modern.Concat(retro)){
+    cfg.Fx.Theme=theme;Refresh(false);await Task.Delay(85);Sample(this,L.T(theme));
+    Require(applied==theme&&classic==retro.Contains(theme),"Built-in "+theme);
+   }
+   var destination=new TextBox();
+   if(Directory.Exists(System.IO.Path.Combine(old,"Icons"))){
+   var timer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(120)};
+   int attempts=0;
+   timer.Tick+=(s,e)=>{
+    var gallery=OwnedWindows.Cast<Window>().FirstOrDefault(w=>w.Title==L.T("Библиотека значков"));
+    if(gallery==null)return;
+    var content=(DockPanel)gallery.Content;var icons=(ListBox)content.Children[4];
+    if(icons.Items.Count<1&&++attempts<40)return;
+    timer.Stop();Sample(gallery,"gallery");
+    if(icons.Items.Count==0){gallery.Close();return;}
+    ((Button)((DockPanel)content.Children[1]).Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   };
+   timer.Start();Gallery(this,destination);timer.Stop();
+   if(Directory.Exists(System.IO.Path.Combine(old,"Icons")))Require(File.Exists(destination.Text),"Choose installed icon");
+   }
    cfg.Fx.Minimized=true;cfg.Fx.LivePreview=false;
    var a=new AppWindow{h=new IntPtr(501),path="First",title="A",app="",minimized=true};
    var b=new AppWindow{h=new IntPtr(502),path="Second",title="B",app="",minimized=true};

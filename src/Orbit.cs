@@ -25,6 +25,7 @@ public class Item {
  public bool Sep;
 }
 public class Settings {
+ public string IconFolders="";
  public List<Item> Items=new List<Item>();
  public Effects Fx=new Effects();
  public List<Layout> Layouts=new List<Layout>();public bool Locked;
@@ -49,10 +50,16 @@ partial class Dock:Window {
   var c=new Settings();
   using(var k=Registry.CurrentUser.OpenSubKey(@"Software\RocketDock\Icons")){
    if(k==null)return c;
-   int n=Convert.ToInt32(k.GetValue("count","0"));
+   int n; if(!int.TryParse(Convert.ToString(k.GetValue("count","0")),out n)||n<0||n>10000)return c;
    for(int i=0;i<n;i++){
-    Func<string,string> v=x=>(string)k.GetValue(i+"-"+x,"");
+    Func<string,string> v=x=>Convert.ToString(k.GetValue(i+"-"+x,""));
     var it=new Item{Name=v("Title"),Target=v("Command"),Args=v("Arguments"),Dir=v("WorkingDirectory"),Icon=v("FileName").Split('?')[0],Sep=v("IsSeparator")=="1"};
+    it.FullIcon=v("FileName2").Split('?')[0];
+    if(it.FullIcon!=""&&!Path.IsPathRooted(it.FullIcon))it.FullIcon=Path.Combine(old,it.FullIcon);
+    if(string.Equals(it.Target,recycle,StringComparison.OrdinalIgnoreCase))it.Special="bin";
+    it.Actions=v("UseContext")=="1"||it.Special=="bin";
+    it.OpenExisting=v("OpenRunning")=="1";it.ForceNew=v("OpenRunning")=="2";
+    int mode;if(int.TryParse(v("ShowCmd"),out mode)&&mode>=0&&mode<=2)it.WindowMode=mode;
     if(!it.Sep&&it.Target=="")continue;
     if(it.Icon!=""&&!Path.IsPathRooted(it.Icon))it.Icon=Path.Combine(old,it.Icon);
     string pf=Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)+@"\";
@@ -73,21 +80,18 @@ partial class Dock:Window {
   foreach(string p in new[]{i.Icon,i.Target}){
    if(!File.Exists(p)&&!Directory.Exists(p))continue;
    try{
-    if(p.EndsWith(".jpg",StringComparison.OrdinalIgnoreCase)||p.EndsWith(".bmp",StringComparison.OrdinalIgnoreCase)||p.EndsWith(".png",StringComparison.OrdinalIgnoreCase)||p.EndsWith(".ico",StringComparison.OrdinalIgnoreCase)){
-     using(var f=File.OpenRead(p)){
-      var dec=BitmapDecoder.Create(f,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
-      img=dec.Frames.OrderByDescending(x=>x.PixelWidth).First();
-     }
+    if(PictureFile(p)){
+     img=ReadPicture(p);
     }else{
      img=SystemIcon(p);
     }
-    img.Freeze();cache[key]=img;return img;
+    if(!img.IsFrozen)img.Freeze();cache[key]=img;return img;
    }catch{}
   }
   if(i.Target==computer)return StockIcon(94);
   if(i.Target==recycle)return StockIcon(31);
   if(i.Target=="ms-settings:"){
-   try{img=SystemIcon(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"ImmersiveControlPanel","SystemSettings.exe"));img.Freeze();cache[key]=img;return img;}catch{return StockIcon(106);}
+   try{img=SystemIcon(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"ImmersiveControlPanel","SystemSettings.exe"));if(!img.IsFrozen)img.Freeze();cache[key]=img;return img;}catch{return StockIcon(106);}
   }
   return null;
  }

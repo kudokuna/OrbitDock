@@ -42,7 +42,13 @@ A fresh profile starts with **This PC, Documents, Downloads, Windows Settings an
 
 ## Make it yours
 
-Choose from five built-in themes or load compatible skins from a local RocketDock installation. Set the monitor and edge, adjust spacing, choose a zoom effect and tune auto-hide timing. The caption editor previews the font, outline and shadow together.
+Choose from eight built-in themes or load compatible skins from a local RocketDock installation. Set the monitor and edge, adjust spacing, choose a zoom effect and tune auto-hide timing. The caption editor previews the font, outline and shadow together.
+
+| Graphite | Chrome |
+| :---: | :---: |
+| ![Graphite theme](docs/images/graphite.png) | ![Chrome theme](docs/images/chrome.png) |
+| **Midnight Glass** | **Walnut** |
+| ![Midnight Glass theme](docs/images/midnight.png) | ![Walnut theme](docs/images/walnut.png) |
 
 <p align="center"><img src="docs/images/captions.png" width="590" alt="OrbitDock caption settings with live preview, font, color controls and opacity sliders"></p>
 

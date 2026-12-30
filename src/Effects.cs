@@ -21,7 +21,7 @@ public partial class Effects {
  public Effects Copy(){return (Effects)MemberwiseClone();}
 }
 partial class Dock {
- bool classic{get{return panel.parts!=null;}}
+ bool classic{get{return panel.parts!=null||panel.vintage>0;}}
  int gap{get{return fx.ManualSpacing?fx.Spacing:(classic?0:6);}}
  int editSize; int sizeNow{get{return preview==null?cfg.Size:editSize;}}
  int inset{get{return fx.CustomInset?fx.Inset:classic?0:5;}}
