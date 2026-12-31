@@ -130,3 +130,7 @@ To pin a shortcut to a folder, drag it onto the plus sign. Dropping a file on th
 Choose **Add item → Blank icon** to reserve a position. Click the tile to enter a file, folder or web address. Leave the original placeholder title to use the file name or website host automatically.
 
 In **Icon properties**, preview the selected image and use **Default icon** to restore the default artwork. Each Recycle Bin state has its own preview and reset button. Save to apply your changes or press Escape to discard them.
+
+## Docklet mouse gestures
+
+For docklets that support it, hold the left button over a stationary icon for 550 ms to trigger its hold action. Moving away cancels the timer. A double-click delivers the first click and then the double-click event. Docklets without either callback continue to receive ordinary clicks.

@@ -51,8 +51,11 @@ partial class Dock {
    System.Threading.Thread.MemoryBarrier();
    view.Write(65808,v+2);
   }
+  public bool Supports(int flag){
+   return view!=null&&error==null&&(view.ReadInt32(65840)&flag)!=0;
+  }
   public bool AcceptFiles{
-   get{return view!=null&&error==null&&view.ReadInt32(65840)==1&&view.ReadInt32(65844)==0;}
+   get{return view!=null&&error==null&&Supports(1)&&view.ReadInt32(65844)==0;}
   }
   public bool Deliver(string[] paths){
    if(!AcceptFiles||paths.Length==0||paths.Any(p=>string.IsNullOrWhiteSpace(p)||p.Contains("\0")||!Path.IsPathRooted(p)))return false;
@@ -138,6 +141,28 @@ partial class Dock {
   if(tile==null)return false;
   var item=tile.Tag as Item;Plugin plugin;
   return item!=null&&item.Special=="plugin"&&sessions.TryGetValue(item,out plugin)&&plugin.Locked;
+ }
+ void BindPluginPress(Border tile,Item item){
+  var hold=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(550)};
+  hold.Tick+=(s,e)=>{
+   hold.Stop();
+   if(pressed!=item||!tile.IsMouseOver||System.Windows.Input.Mouse.LeftButton!=System.Windows.Input.MouseButtonState.Pressed)return;
+   pressed=null;
+   SendToPlugin(item,4);
+  };
+  tile.MouseLeftButtonDown+=(s,e)=>{
+   hold.Stop();
+   Plugin active;
+   if(!sessions.TryGetValue(item,out active))return;
+   if(e.ClickCount==2&&active.Supports(4)){
+    pressed=null;
+    SendToPlugin(item,2);
+    e.Handled=true;
+   }else if(active.Supports(2))hold.Start();
+  };
+  tile.MouseLeftButtonUp+=(s,e)=>hold.Stop();
+  tile.MouseLeave+=(s,e)=>hold.Stop();
+  tile.Unloaded+=(s,e)=>hold.Stop();
  }
  void SendToPlugin(Item i,int cmd){Plugin p;if(sessions.TryGetValue(i,out p))p.Send(cmd);}
  void StopPlugin(Item i){Plugin p;if(sessions.TryGetValue(i,out p)){sessions.Remove(i);p.Dispose();}}

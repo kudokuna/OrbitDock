@@ -24,6 +24,11 @@ partial class Dock {
     Check(SpinWait.SpinUntil(()=>p.Locked&&v.ReadInt32(65800)>0,3000),"HDROP names, positioning, attention and lock");
     p.Send(3);
     Check(SpinWait.SpinUntil(()=>!p.Locked&&v.ReadByte(8)==77,3000),"Right-click callback with tile geometry");
+    Check(p.Supports(2)&&p.Supports(4)&&p.AcceptFiles,"Independent hold, double-click and file capabilities");
+    p.Send(4);
+    Check(SpinWait.SpinUntil(()=>v.ReadByte(8)==72,3000),"Held callback with tile geometry");
+    p.Send(2);
+    Check(SpinWait.SpinUntil(()=>v.ReadByte(8)==68,3000),"Double-click callback");
     p.Send(-1);
     Check(p.child.WaitForExit(3000)&&p.child.ExitCode==0,"Helper shutdown");
    }

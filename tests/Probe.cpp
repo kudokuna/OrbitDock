@@ -37,3 +37,14 @@ API BOOL WINAPI OnRightButtonClick(void*,POINT* pt,SIZE* size){
  char text[]="Menu OK";
  label(tile,text);lock(tile,FALSE);return TRUE;
 }
+
+API BOOL WINAPI OnLeftButtonHeld(void*,POINT* pt,SIZE* size){
+ auto label=HOST("DockletSetLabel",void,HWND,char*);
+ if(!label||pt->x!=33||pt->y!=33||size->cx!=66||size->cy!=66)return FALSE;
+ char text[]="Held OK";label(tile,text);return TRUE;
+}
+API BOOL WINAPI OnDoubleClick(void*,POINT*,SIZE*){
+ auto label=HOST("DockletSetLabel",void,HWND,char*);
+ if(!label)return FALSE;
+ char text[]="Double OK";label(tile,text);return TRUE;
+}

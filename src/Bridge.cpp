@@ -111,6 +111,12 @@ static void ReceiveFiles(){
  if(drop&&complete)drop(instance,(HDROP)memory);
  GlobalFree(memory);
 }
+static LONG Capabilities(){
+ LONG flags=MayDrop()?1:0;
+ if(GetProcAddress(mod,"OnLeftButtonHeld"))flags|=2;
+ if(GetProcAddress(mod,"OnDoubleClick"))flags|=4;
+ return flags;
+}
 static LRESULT CALLBACK Proc(HWND h,UINT m,WPARAM w,LPARAM l){
  if(m==WM_CLOSE){PostQuitMessage(0);return 0;}
  if(!instance)return DefWindowProcA(h,m,w,l);
@@ -136,7 +142,7 @@ static void CALLBACK Tick(HWND,UINT,UINT_PTR,DWORD){
  if(WaitForSingleObject(parent,0)!=WAIT_TIMEOUT){PostQuitMessage(0);return;}
  SyncTile();Publish();
  static int poll=0;
- if(++poll%12==0)InterlockedExchange(&shared->accepts,MayDrop()?1:0);
+ if(++poll%12==0)InterlockedExchange(&shared->accepts,Capabilities());
 }
 int main(int argc,char** argv){
  if(argc!=7)return 1;
@@ -166,7 +172,7 @@ int main(int argc,char** argv){
  BOOL restore=GetFileAttributesA(config)!=INVALID_FILE_ATTRIBUTES;
  instance=create(wnd,mod,restore?config:NULL,restore?group:NULL);
  if(!instance)return 9;
- shared->accepts=MayDrop()?1:0;
+ shared->accepts=Capabilities();
  SetTimer(NULL,0,80,Tick);
  MSG msg;while(GetMessageA(&msg,NULL,0,0)>0){TranslateMessage(&msg);DispatchMessageA(&msg);}
  Save();auto destroy=FN("OnDestroy",void,void*,HWND);if(destroy)destroy(instance,wnd);

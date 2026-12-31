@@ -3,3 +3,5 @@ OnCreate=OnCreate@16
 OnAcceptDropFiles=OnAcceptDropFiles@4
 OnDropFiles=OnDropFiles@8
 OnRightButtonClick=OnRightButtonClick@12
+OnLeftButtonHeld=OnLeftButtonHeld@12
+OnDoubleClick=OnDoubleClick@12

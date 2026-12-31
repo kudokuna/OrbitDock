@@ -175,7 +175,7 @@ partial class Dock:Window {
    var scale=new ScaleTransform();visual.RenderTransform=scale;b.Child=visual;
    b.RenderTransform=new TranslateTransform();
    b.MouseEnter+=(s,e)=>Zoom(b);b.MouseLeave+=(s,e)=>{if(focusTile==b)Zoom(null);};
-   if(i!=null&&i.Special=="plugin")b.MouseLeftButtonDown+=(s,e)=>{if(e.ClickCount==2)SendToPlugin(i,2);};
+   if(i!=null&&i.Special=="plugin")BindPluginPress(b,i);
    SetTitle(b,i==null?L.T("Добавить элемент"):i.Name);
   }
   b.MouseRightButtonUp+=(s,e)=>{e.Handled=true;var m=Menu(i);m.PlacementTarget=b;m.IsOpen=true;};
