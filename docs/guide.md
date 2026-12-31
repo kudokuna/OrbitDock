@@ -50,7 +50,7 @@ Use **Icon properties** to change a title, image, arguments, working directory o
 
 Click **Сохранить** to save or **Отмена** to discard. The default width follows the icon count and size. For a fixed width, enable **Задать ширину панели вручную** and set a percentage of the monitor's work area. Scroll the wheel if the icons overflow. Use **Монитор** in the context menu to move the panel to another display.
 
-If auto-hide is enabled, move the pointer to the dock edge within its horizontal or vertical span. For a bottom dock, use the edge immediately above the Windows taskbar. The optional Ctrl+Alt+R shortcut toggles visibility. Only one program can own that shortcut at a time.
+If auto-hide is enabled, move the pointer to the dock edge within its horizontal or vertical span. For a bottom dock, use the edge immediately above the Windows taskbar. Press Ctrl+Alt+R to hide the dock and pause its rendering timers and window scans. Press it again to refresh the dock and resume monitoring. Enable this shortcut in General. When settings are open, the shortcut focuses that dialog. Only one program can own that shortcut at a time.
 
 ## Save and recover
 

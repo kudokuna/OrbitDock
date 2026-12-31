@@ -201,7 +201,7 @@ partial class Dock:Window {
  }
  void Refresh(bool save=true){
   ClearMini();SyncPlugins();focusTile=null;hidden=false;pending.Reset();slide.BeginAnimation(TranslateTransform.YProperty,null);slide.Y=0;
-  if(fx.AutoHide||fx.Raise)watch.Start();else watch.Stop();
+  if(!suspended&&(fx.AutoHide||fx.Raise))watch.Start();else watch.Stop();
   var area=Current().WorkingArea;
   var transform=PresentationSource.FromVisual(this).CompositionTarget.TransformFromDevice;
   var origin=transform.Transform(new Point(area.Left,area.Top));

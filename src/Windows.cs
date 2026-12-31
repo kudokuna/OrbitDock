@@ -79,12 +79,12 @@ partial class Dock {
   if(w==null)return false;ActivateWindow(w.h);return true;
  }
  async void UpdateWindows(){
-  if(scanning||!IsLoaded)return;
+  if(scanning||!IsLoaded||suspended)return;
   if(!fx.Running&&!fx.Activate&&!fx.Minimized&&!cfg.Items.Any(x=>x.OpenExisting))return;
   scanning=true;
   try{
    var list=await System.Threading.Tasks.Task.Run(()=>Scan());
-   if(!IsLoaded)return;
+   if(!IsLoaded||suspended)return;
    TrackWindows(list);
    Mark();
   }catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex.Message);}finally{scanning=false;}
@@ -127,10 +127,33 @@ partial class Dock {
   }
   return true;
  }
+ bool suspended;
+ void ToggleDock(){
+  if(prefs!=null){prefs.Activate();return;}
+  if(!suspended){
+   suspended=true;
+   monitor.Stop();
+   watch.Stop();
+   clock.Stop();
+   draw.Stop();
+   frames.Stop();
+   Hide();
+   foreach(var plugin in sessions.Values)plugin.Locate(this);
+   return;
+  }
+  suspended=false;
+  Show();
+  Refresh(false);
+  Slide(false);
+  clock.Start();
+  monitor.Start();
+  UpdateWindows();
+  ReadBin();
+ }
  IntPtr HotProc(IntPtr h,int msg,IntPtr w,IntPtr l,ref bool done){
   if(shellMessage!=0&&msg==shellMessage&&w.ToInt32()==0x8006)Flash(l);
   if(msg==0x312&&w.ToInt32()==700){
-   if(IsVisible&&prefs==null)Hide();else{Show();Slide(false);}done=true;
+   ToggleDock();done=true;
   }
   return IntPtr.Zero;
  }

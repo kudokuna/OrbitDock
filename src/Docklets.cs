@@ -172,8 +172,8 @@ partial class Dock {
    if(!allowed.Contains(i.Module)||!LocalModules().Contains(i.Module,StringComparer.OrdinalIgnoreCase))return null;
    Guid guid;if(!Guid.TryParseExact(i.Key,"N",out guid))i.Key=Guid.NewGuid().ToString("N");
    sessions.Add(i,p=new Plugin());p.Start(i.Module,Path.Combine(home,i.Key+".ini"),new[]{1,3,0,2}[side],old);
-   frames.Start();
   }
+  if(!suspended&&!frames.IsEnabled)frames.Start();
   p.tile=tile;return p.frame;
  }
  void InitPlugins(){

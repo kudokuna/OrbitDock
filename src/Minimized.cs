@@ -140,7 +140,7 @@ partial class Dock {
    var m=new Preview{window=w,tile=b};mini.Add(m);
    if(fx.LivePreview&&DwmRegisterThumbnail(hwnd,h,out m.thumb)==0){
     if(DwmQueryThumbnailSourceSize(m.thumb,out m.size)!=0||m.size.height<=0||m.size.width<=0){DwmUnregisterThumbnail(m.thumb);m.thumb=IntPtr.Zero;}
-    else draw.Start();
+    else if(!suspended)draw.Start();
    }
    if(entering.Remove(h))AnimateMinimize(b,size);
   }

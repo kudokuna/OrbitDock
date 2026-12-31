@@ -57,8 +57,14 @@ partial class Dock {
   try{
    monitor.Stop();
    VerifySwitcher("after startup");
-   Hide();
-   Show();
+   bool consumed=false;
+   HotProc(hwnd,0x312,new IntPtr(700),IntPtr.Zero,ref consumed);
+   Require(consumed&&suspended&&!IsVisible&&!watch.IsEnabled&&!monitor.IsEnabled&&!draw.IsEnabled&&!frames.IsEnabled&&!clock.IsEnabled,"Ctrl+Alt+R suspends rendering and window polling");
+   Refresh(false);
+   Require(!IsVisible&&!watch.IsEnabled&&!monitor.IsEnabled&&!draw.IsEnabled&&!frames.IsEnabled,"Hidden refresh keeps rendering suspended");
+   HotProc(hwnd,0x312,new IntPtr(700),IntPtr.Zero,ref consumed);
+   Require(!suspended&&IsVisible&&monitor.IsEnabled&&clock.IsEnabled,"Ctrl+Alt+R resumes dock timers");
+   monitor.Stop();
    await Task.Delay(80);
    VerifySwitcher("after hiding and showing");
    RecoveryChecks(false);RecoveryChecks(true);
