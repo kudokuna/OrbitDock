@@ -40,6 +40,42 @@ partial class Dock{
  }
  bool CanMove{get{return !cfg.Locked||(Keyboard.Modifiers&ModifierKeys.Control)!=0;}}
  bool Movable(Item item){return CanMove||(item.Sep&&cfg.FreeDividers);}
+ void Unpin(Item item){
+  int index=cfg.Items.IndexOf(item);
+  if(index<0)return;
+  var tile=row.Children.OfType<Border>().FirstOrDefault(b=>b.Tag==item);
+  if(tile!=null&&fx.AnimateRemoval&&IsLoaded&&SystemParameters.ClientAreaAnimation)RemoveEffect(tile);
+  Remember();cfg.Items.RemoveAt(index);Refresh();
+ }
+ async void RemoveEffect(Border tile){
+  var sprite=removeFrames;
+  double length=Math.Max(42,Math.Min(108,unit*1.6));
+  var visual=new Grid{Width=length,Height=length,IsHitTestVisible=false};
+  var icon=new Image{Width=unit,Height=unit};
+  if(sprite!=null)visual.Children.Add(icon);
+  else{
+   for(int k=0;k<10;k++){
+    double angle=k*Math.PI/5;
+    var dot=new System.Windows.Shapes.Ellipse{Width=5,Height=5,Fill=k%2==0?Brushes.LightSkyBlue:Brushes.White,RenderTransform=new TranslateTransform()};
+    visual.Children.Add(dot);
+    var offset=(TranslateTransform)dot.RenderTransform;
+    offset.BeginAnimation(TranslateTransform.XProperty,Anim(length*.44*Math.Cos(angle),300));
+    offset.BeginAnimation(TranslateTransform.YProperty,Anim(length*.44*Math.Sin(angle),300));
+    dot.BeginAnimation(OpacityProperty,Anim(0,300));
+   }
+  }
+  var at=tile.TranslatePoint(new Point(tile.ActualWidth*.5,tile.ActualHeight*.5),this);
+  var pop=new System.Windows.Controls.Primitives.Popup{PlacementTarget=this,Placement=System.Windows.Controls.Primitives.PlacementMode.Relative,HorizontalOffset=at.X-length/2,VerticalOffset=at.Y-length/2,Child=visual,IsHitTestVisible=false,AllowsTransparency=true,StaysOpen=true};
+  try{
+   pop.IsOpen=true;
+   if(sprite!=null){
+    foreach(var image in sprite){
+     if(!IsVisible)break;icon.Source=image;await Task.Delay(Math.Max(15,300/sprite.Length));
+    }
+   }else await Task.Delay(320);
+  }catch(InvalidOperationException ex){Debug.WriteLine(ex.Message);}
+  finally{pop.IsOpen=false;}
+ }
  bool escapeDrag;
  void DragItem(Border tile,Item i){
   pressed=null;dragging=true;escapeDrag=false;
@@ -48,7 +84,7 @@ partial class Dock{
    if((!cfg.Locked||!i.Sep)&&result==DragDropEffects.None&&!escapeDrag&&Mouse.LeftButton==MouseButtonState.Released&&cfg.Items.Contains(i)){
     var p=Mouse.GetPosition(panel);
     if(p.X< -28||p.Y< -28||p.X>panel.ActualWidth+28||p.Y>panel.ActualHeight+28){
-     Remember();cfg.Items.Remove(i);Refresh();
+     Unpin(i);
     }
    }
   }finally{dragging=false;}

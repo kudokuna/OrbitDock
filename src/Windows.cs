@@ -12,10 +12,22 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
 class BadgeTile:Border {
- public bool active;
+ public bool active,reverse;
+ public ImageSource mark;
+ public double alpha=1;
  protected override void OnRender(DrawingContext dc){
   base.OnRender(dc);
-  if(active)dc.DrawRoundedRectangle(Brushes.DeepSkyBlue,null,new Rect(ActualWidth/2-5,ActualHeight-3,10,3),1.5,1.5);
+  if(!active)return;
+  dc.PushOpacity(alpha);
+  if(mark==null)dc.DrawRoundedRectangle(Brushes.DeepSkyBlue,null,new Rect(ActualWidth/2-5,reverse?0:ActualHeight-3,10,3),1.5,1.5);
+  else{
+   double width=Math.Min(ActualWidth,Math.Max(6,Math.Min(20,mark.Width)));
+   double height=Math.Min(8,width*mark.Height/Math.Max(1,mark.Width));
+   if(reverse)dc.PushTransform(new ScaleTransform(1,-1,0,ActualHeight*.5));
+   dc.DrawImage(mark,new Rect((ActualWidth-width)/2,ActualHeight-height,width,height));
+   if(reverse)dc.Pop();
+  }
+  dc.Pop();
  }
 }
 partial class Dock {

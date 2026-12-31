@@ -84,6 +84,7 @@ internal static class L {
   {" мс"," ms"},
   {"Наведите курсор на панель для проверки. Если места мало, увеличение ограничивается шириной экрана.","Hover over the dock to preview. Zoom is limited by the available screen space."},
   {"При запуске приложения","On application launch"},
+  {"Анимация при удалении ярлыка","Animate shortcut removal"},
   {"Без эффекта","None"},
   {"Подпрыгивание","Bounce"},
   {"Мигание","Flash"},

@@ -16,6 +16,7 @@ public partial class Effects {
  public string Theme="Графит",Dark="Уголь";
  public bool Labels=true,Schedule=false,Opaque=true;
  public int Icons=100,Glass=94,Day=8,Night=20;
+ public bool AnimateRemoval=true;
  public bool AutoHide=false;
  public int HideMs=600,ShowMs=100,SlideMs=220;
  public Effects Copy(){return (Effects)MemberwiseClone();}
@@ -149,6 +150,7 @@ partial class Dock {
    Note(icons,L.T("Наведите курсор на панель для проверки. Если места мало, увеличение ограничивается шириной экрана."));
    Choice(motion,L.T("При запуске приложения"),new[]{L.T("Без эффекта"),L.T("Подпрыгивание"),L.T("Мигание")},fx.Click,v=>fx.Click=v);
    Range(motion,L.T("Длительность эффекта"),100,1100,20,fx.ClickMs,L.T(" мс"),v=>fx.ClickMs=v);
+   Toggle(motion,L.T("Анимация при удалении ярлыка"),fx.AnimateRemoval,v=>fx.AnimateRemoval=v);
    var demo=new Border{Width=48,Height=48,Margin=new Thickness(0,24,0,12),CornerRadius=new CornerRadius(13),Background=Paint("#395A78"),RenderTransform=new TranslateTransform(),Child=new TextBlock{Text="✦",FontSize=30,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Foreground=Brushes.White}};
    motion.Children.Add(demo);motion.Children.Add(Btn(L.T("Проверить эффект"),()=>ClickFx(demo)));
    var check=new CheckBox{Content=L.T("Автоматически скрывать панель"),Foreground=Brushes.White,IsChecked=fx.AutoHide,Margin=new Thickness(0,10,0,6)};

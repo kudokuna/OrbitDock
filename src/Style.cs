@@ -117,6 +117,24 @@ partial class Dock {
   return modern.Concat(retro).Concat(InstalledThemes(userSkins,localPrefix)).Concat(InstalledThemes(skins,rocketPrefix)).ToArray();
  }
  string[] themes=AllThemes();
+ ImageSource runningMark;
+ BitmapSource[] removeFrames;
+ static BitmapSource[] SplitEffect(BitmapSource image){
+  int side=Math.Min(image.PixelWidth,image.PixelHeight);
+  int longer=Math.Max(image.PixelWidth,image.PixelHeight);
+  if(side<=0||longer%side!=0||longer/side>120)return null;
+  return Enumerable.Range(0,longer/side).Select(i=>(BitmapSource)new CroppedBitmap(image,new Int32Rect(image.PixelWidth>side?side*i:0,image.PixelHeight>side?side*i:0,side,side))).ToArray();
+ }
+ void ClassicArtwork(string folder){
+  string[] folders={folder,Path.Combine(old,"Defaults","DefaultIndicator"),Path.Combine(old,"Defaults","DefaultPoof")};
+  foreach(string dir in folders){
+   if(string.IsNullOrWhiteSpace(dir))continue;
+   try{
+    if(runningMark==null&&File.Exists(Path.Combine(dir,"Indicator.png")))runningMark=ReadPicture(Path.Combine(dir,"Indicator.png"));
+    if(removeFrames==null&&File.Exists(Path.Combine(dir,"Poof.png")))removeFrames=SplitEffect(SkinPanel.Read(dir,new Dictionary<string,string>{{"Image","Poof.png"}}));
+   }catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex.Message);}
+  }
+ }
  string applied;
  BitmapSource divider;
  DispatcherTimer clock=new DispatcherTimer{Interval=TimeSpan.FromSeconds(30)};
@@ -127,12 +145,12 @@ partial class Dock {
   panel.alpha=fx.Glass/100.0;panel.InvalidateVisual();
   string name=ThemeAt(DateTime.Now.Hour);
   if(name==applied)return;
-  applied=name;panel.vintage=0;divider=null;panel.Load(null);
+  applied=name;runningMark=null;removeFrames=null;panel.vintage=0;divider=null;panel.Load(null);
   bool local=name.StartsWith(localPrefix,StringComparison.Ordinal);
   if((local||name.StartsWith(rocketPrefix,StringComparison.Ordinal))&&themes.Contains(name)){
    var dir=Path.Combine(local?userSkins:skins,name.Substring((local?localPrefix:rocketPrefix).Length));
    try{
-    panel.Load(dir);
+    panel.Load(dir);ClassicArtwork(dir);
     if(File.Exists(Path.Combine(dir,"separator.ini"))){
      try{divider=SkinPanel.Read(dir,SkinPanel.Ini(dir,"separator"));}catch(Exception error){System.Diagnostics.Debug.WriteLine(error.Message);}
     }
@@ -141,7 +159,7 @@ partial class Dock {
    catch(Exception){panel.Load(null);}
   }
   panel.vintage=Array.IndexOf(retro,name)+1;
-  if(panel.vintage>0)return;
+  if(panel.vintage>0){ClassicArtwork("");return;}
   int n=Math.Max(0,Array.IndexOf(modern,name));
   string[] top={"#2A3141","#FAFDFF","#114B57","#503F72","#202020"},bottom={"#12161F","#BBCFE3","#17223B","#241F42","#070707"};
   panel.Background=new LinearGradientBrush((Color)ColorConverter.ConvertFromString(top[n]),(Color)ColorConverter.ConvertFromString(bottom[n]),90);

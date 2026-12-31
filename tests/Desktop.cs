@@ -137,6 +137,21 @@ partial class Dock {
    cfg.Fx.Day=22;cfg.Fx.Night=6;
    Require(ThemeAt(2)==modern[0]&&ThemeAt(6)==retro[2]&&ThemeAt(22)==modern[0],"Overnight day interval");
    cfg.Fx=initialFx;
+   var originalStyle=cfg.Fx.Theme;
+   cfg.Fx.Theme=retro[0];Refresh(false);await Task.Delay(100);
+   string artwork=Path.Combine(old,"Defaults","DefaultPoof","Poof.png");
+   if(File.Exists(artwork)){
+    Require(removeFrames!=null&&removeFrames.Length==6,"Classic six-frame removal strip");
+    Require(runningMark!=null,"Classic running marker");
+   }
+   foreach(string flavor in new[]{modern[0],retro[0]}){
+    cfg.Fx.Theme=flavor;
+    var tileToRemove=cfg.Items[1];Refresh(false);await Task.Delay(80);
+    Unpin(tileToRemove);await Task.Delay(430);
+    Require(cfg.Items.Count==4&&Load().Items.Count==4,"Unpin "+flavor);
+    Undo();Require(Load().Items.Count==5&&cfg.Items[1].Target==tileToRemove.Target,"Restore removed shortcut "+flavor);
+   }
+   cfg.Fx.Theme=originalStyle;Refresh(false);
    var prior=cfg.Items.ToList();
    Profile("Shortcuts");
    var profile=Load().Layouts.Single(x=>x.Name=="Shortcuts");

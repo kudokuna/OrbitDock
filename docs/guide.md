@@ -110,3 +110,9 @@ Drag files over the center of a trusted docklet. If the module accepts files, ch
 Open the right-click menu and expand **Shortcut profiles**. Choose **Import from RocketDock** to read the current Windows account, or **Import RocketDock Settings.ini** for a portable installation. Check the shortcut and separator counts before confirming. OrbitDock saves a separate named layout. Open **Shortcut profiles** again, select the new entry and choose **Load** to use it. Choose **Undo layout change** to go back.
 
 The importer reads the Icons section. It accepts Unicode, UTF-8, and text in the Windows system code page. It preserves launch arguments, window mode, per-item activation, folder paths, separators and both Recycle Bin images. Relative image paths use the directory containing the selected INI. Review shortcut targets and arguments before launching imported files. Third-party native modules require approval in the docklet menu. Keep the old folder available for linked images.
+
+## Running markers and removal effects
+
+Classic skins can supply Indicator.png and Poof.png in their folder. The indicator appears when **General → Mark running programs** is enabled. A removal strip consists of square frames arranged in a single row or column. OrbitDock reads up to 120 frames. Classic themes also check the installed RocketDock Defaults folders for the local images. Modern themes use a blue marker and a fading particle effect.
+
+To disable the effect, open **Animation → Animate shortcut removal**. OrbitDock also follows the Windows client animation preference. Removing a tile leaves the target file in place. Use **Undo layout change** to put it back.

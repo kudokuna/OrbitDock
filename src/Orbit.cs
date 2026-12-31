@@ -122,7 +122,7 @@ partial class Dock:Window {
    free.IsChecked=cfg.FreeDividers;m.Items.Add(free);
   }
   if(i!=null&&!i.Sep&&!cfg.Locked)m.Items.Add(ActionItem(L.T("Свойства значка…"),()=>Edit(i,at)));
-  if(i!=null&&!cfg.Locked)m.Items.Add(ActionItem(L.T("Убрать с панели"),()=>{Remember();cfg.Items.Remove(i);Refresh();}));
+  if(i!=null&&!cfg.Locked)m.Items.Add(ActionItem(L.T("Убрать с панели"),()=>Unpin(i)));
   m.Items.Add(new Separator());
   m.Items.Add(ActionItem(L.T("Настройки панели…"),Options));
   Tools(m);var size=new MenuItem{Header=L.T("Размер значков")};
@@ -147,7 +147,7 @@ partial class Dock:Window {
  Item pressed;
  void Tile(Item i,double size){
   bool sep=i!=null&&i.Sep;
-  var b=new BadgeTile{Width=sep?(classic?size*.5:12):size+gap,Height=size+10,Background=Brushes.Transparent,CornerRadius=new CornerRadius(9),Tag=i};
+  var b=new BadgeTile{mark=runningMark,reverse=reverse,alpha=fx.Icons/100.0,Width=sep?(classic?size*.5:12):size+gap,Height=size+10,Background=Brushes.Transparent,CornerRadius=new CornerRadius(9),Tag=i};
   if(sep){
    b.Child=Divider(size);
    if(cfg.Locked&&!cfg.FreeDividers)b.ToolTip=L.T("Удерживайте Ctrl и перетащите разделитель");
