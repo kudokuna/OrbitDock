@@ -126,6 +126,7 @@ internal static class L {
   {" пикс."," px"},
   {"Положение на экране","Screen position"},
   {"Монитор","Monitor"},
+  {"Все мониторы","All monitors"},
   {"Основной  ","Primary  "},
   {"Закрыть OrbitDock","Quit OrbitDock"},
   {"Найдено ","Results: "},

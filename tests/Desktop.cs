@@ -56,6 +56,18 @@ partial class Dock {
  async void Verify(){
   try{
    monitor.Stop();
+   var mainArea=new System.Drawing.Rectangle(0,0,1920,1040);
+   var leftArea=new System.Drawing.Rectangle(-1280,60,1280,960);
+   var rightArea=new System.Drawing.Rectangle(1920,-80,1440,1100);
+   var lowerArea=new System.Drawing.Rectangle(100,1040,1440,900);
+   Require(MonitorSpan(mainArea,new[]{rightArea,mainArea,leftArea},false)==new System.Drawing.Rectangle(-1280,60,4640,960),"Span three screens with negative offsets and unequal heights");
+   Require(MonitorSpan(mainArea,new[]{lowerArea,leftArea},true)==new System.Drawing.Rectangle(100,0,1440,1940),"Span stacked screens without crossing horizontal gaps");
+   Require(MonitorSpan(mainArea,new[]{mainArea,new System.Drawing.Rectangle(2500,0,1280,800)},false)==mainArea,"Keep disconnected workspace gaps outside the dock");
+   var firstBounds=new System.Drawing.Rectangle(0,0,1920,1080);
+   var stackedBounds=new System.Drawing.Rectangle(0,1080,1920,1080);
+   var stackedWork=new System.Drawing.Rectangle(0,1080,1920,1040);
+   Require(MonitorSpan(StripArea(firstBounds,mainArea,true),new[]{StripArea(stackedBounds,stackedWork,true)},true).Height==2160,"Span stacked monitors across a taskbar seam");
+   Require(StripArea(firstBounds,mainArea,false).Bottom==1040,"Retain taskbar clearance on horizontal dock");
    VerifySwitcher("after startup");
    bool consumed=false;
    HotProc(hwnd,0x312,new IntPtr(700),IntPtr.Zero,ref consumed);
@@ -71,6 +83,11 @@ partial class Dock {
    cfg.Fx.Language="en";L.Set("en");Refresh(false);
    var menu=Menu(null);
    Require((string)((MenuItem)menu.Items[0]).Header=="Add item","English context menu");
+   var combined=menu.Items.OfType<MenuItem>().Single(mi=>mi.Header.ToString()=="Monitor").Items.OfType<MenuItem>().Single(mi=>mi.Header.ToString()=="All monitors");
+   var originalScreen=cfg.ScreenName;
+   combined.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+   Require(Load().ScreenName=="*"&&IsVisible,"Persist all monitors using the context menu");
+   cfg.ScreenName=originalScreen;Refresh();
    Options();await Task.Delay(200);
    VerifySwitcher("with settings open");
    var root=(DockPanel)prefs.Content;var tabs=(TabControl)root.Children[2];

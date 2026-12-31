@@ -139,14 +139,40 @@ partial class Dock:Window {
   var screens=new MenuItem{Header=L.T("Монитор")};
   foreach(var screen in Screen.AllScreens){
    var item=ActionItem((screen.Primary?L.T("Основной  "):"")+screen.DeviceName,()=>{cfg.ScreenName=screen.DeviceName;Refresh();});
-   item.IsChecked=screen==Current()||screen.DeviceName==Current().DeviceName;screens.Items.Add(item);
+   item.IsChecked=cfg.ScreenName!="*"&&screen.DeviceName==Current().DeviceName;screens.Items.Add(item);
   }
+  var spanScreens=ActionItem(L.T("Все мониторы"),()=>{cfg.ScreenName="*";Refresh();});
+  spanScreens.IsChecked=cfg.ScreenName=="*";screens.Items.Add(spanScreens);
   m.Items.Add(screens);
   var hide=ActionItem(L.T("Автоматически скрывать панель"),()=>{cfg.Fx.AutoHide=!cfg.Fx.AutoHide;Refresh();});
   hide.IsChecked=cfg.Fx.AutoHide;m.Items.Add(hide);
   m.Items.Add(new Separator());m.Items.Add(ActionItem(L.T("Закрыть OrbitDock"),Close));return m;
  }
  Screen Current(){return Screen.AllScreens.FirstOrDefault(x=>x.DeviceName==cfg.ScreenName)??Screen.PrimaryScreen;}
+ // Use a continuous strip through the primary display. Restrict the cross
+ // axis to the common workspace so a short screen cannot hide part of the dock.
+ static System.Drawing.Rectangle StripArea(System.Drawing.Rectangle bounds,System.Drawing.Rectangle work,bool verticalStrip){
+  return verticalStrip?new System.Drawing.Rectangle(work.Left,bounds.Top,work.Width,bounds.Height)
+   :new System.Drawing.Rectangle(bounds.Left,work.Top,bounds.Width,work.Height);
+ }
+ static System.Drawing.Rectangle MonitorSpan(System.Drawing.Rectangle anchor,IEnumerable<System.Drawing.Rectangle> areas,bool verticalStrip){
+  var remaining=areas.Where(rect=>rect!=anchor&&rect.Width>0&&rect.Height>0).ToList();
+  var span=anchor;
+  while(remaining.Count>0){
+   int index=remaining.FindIndex(rect=>verticalStrip
+    ?(rect.Top==span.Bottom||rect.Bottom==span.Top)&&Math.Min(span.Right,rect.Right)-Math.Max(span.Left,rect.Left)>=200
+    :(rect.Left==span.Right||rect.Right==span.Left)&&Math.Min(span.Bottom,rect.Bottom)-Math.Max(span.Top,rect.Top)>=200);
+   if(index<0)break;
+   var next=remaining[index];
+   remaining.RemoveAt(index);
+   var union=System.Drawing.Rectangle.Union(span,next);
+   var common=System.Drawing.Rectangle.Intersect(span,next);
+   span=verticalStrip
+    ?new System.Drawing.Rectangle(common.Left,union.Top,common.Width,union.Height)
+    :new System.Drawing.Rectangle(union.Left,common.Top,union.Width,common.Height);
+  }
+  return span;
+ }
  Point start;
  Item pressed;
  void Tile(Item i,double size){
@@ -203,6 +229,12 @@ partial class Dock:Window {
   ClearMini();SyncPlugins();focusTile=null;hidden=false;pending.Reset();slide.BeginAnimation(TranslateTransform.YProperty,null);slide.Y=0;
   if(!suspended&&(fx.AutoHide||fx.Raise))watch.Start();else watch.Stop();
   var area=Current().WorkingArea;
+  if(cfg.ScreenName=="*"){
+   // Ignore taskbar insets at internal seams while retaining them on the
+   // edge carrying the panel. A Windows taskbar can split stacked work areas.
+   area=MonitorSpan(StripArea(Current().Bounds,area,vertical),
+    Screen.AllScreens.Select(screen=>StripArea(screen.Bounds,screen.WorkingArea,vertical)),vertical);
+  }
   var transform=PresentationSource.FromVisual(this).CompositionTarget.TransformFromDevice;
   var origin=transform.Transform(new Point(area.Left,area.Top));
   double width=vertical?area.Height*transform.M22:area.Width*transform.M11;
