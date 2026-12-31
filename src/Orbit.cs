@@ -101,7 +101,7 @@ partial class Dock:Window {
   try{
    if(File.Exists(result))File.Delete(result);
    string exe=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Picker.exe");
-   using(var proc=Process.Start(new ProcessStartInfo(exe,"\""+result+"\" "+(L.English?"en":"ru")){UseShellExecute=false})){
+   using(var proc=Process.Start(new ProcessStartInfo(exe,"\""+result+"\" "+L.Language){UseShellExecute=false})){
     while(!proc.HasExited)await System.Threading.Tasks.Task.Delay(150);
    }
    if(!File.Exists(result))return;
@@ -146,7 +146,36 @@ partial class Dock:Window {
   m.Items.Add(screens);
   var hide=ActionItem(L.T("Автоматически скрывать панель"),()=>{cfg.Fx.AutoHide=!cfg.Fx.AutoHide;Refresh();});
   hide.IsChecked=cfg.Fx.AutoHide;m.Items.Add(hide);
+  m.Items.Add(ActionItem(L.T("Сохранить снимок панели…"),SaveDockImage));
   m.Items.Add(new Separator());m.Items.Add(ActionItem(L.T("Закрыть OrbitDock"),Close));return m;
+ }
+ RenderTargetBitmap CaptureDock(){
+  UpdateLayout();
+  var device=PresentationSource.FromVisual(this).CompositionTarget.TransformToDevice;
+  int width=Math.Max(1,(int)Math.Ceiling(ActualWidth*device.M11));
+  int height=Math.Max(1,(int)Math.Ceiling(ActualHeight*device.M22));
+  var shot=new RenderTargetBitmap(width,height,96*device.M11,96*device.M22,PixelFormats.Pbgra32);
+  // DWM thumbnails are composited outside WPF. Use the application icon in
+  // the exported panel and restore live previews even if rendering fails.
+  var previews=mini.Select(t=>t.tile.Child).OfType<Image>().Where(x=>x.Visibility==Visibility.Hidden).ToArray();
+  try{
+   foreach(var image in previews)image.Visibility=Visibility.Visible;
+   UpdateLayout();shot.Render(this);shot.Freeze();
+   return shot;
+  }finally{
+   foreach(var image in previews)image.Visibility=Visibility.Hidden;
+  }
+ }
+ void SaveDockImage(){
+  var dialog=new Microsoft.Win32.SaveFileDialog{Title=L.T("Сохранить снимок панели…"),FileName="OrbitDock-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".png",DefaultExt=".png",Filter="PNG|*.png"};
+  if(dialog.ShowDialog(this)!=true)return;
+  try{
+   var png=new PngBitmapEncoder();
+   png.Frames.Add(BitmapFrame.Create(CaptureDock()));
+   using(var stream=new MemoryStream()){
+    png.Save(stream);File.WriteAllBytes(dialog.FileName,stream.ToArray());
+   }
+  }catch(Exception ex){MessageBox.Show(this,ex.Message,"OrbitDock");}
  }
  Screen Current(){return Screen.AllScreens.FirstOrDefault(x=>x.DeviceName==cfg.ScreenName)??Screen.PrimaryScreen;}
  // Use a continuous strip through the primary display. Restrict the cross

@@ -80,7 +80,21 @@ partial class Dock {
    await Task.Delay(80);
    VerifySwitcher("after hiding and showing");
    RecoveryChecks(false);RecoveryChecks(true);
+   L.Set("uk");
+   Require(L.Language=="uk"&&L.T("Добавить элемент")=="Додати елемент"&&L.T("Разделитель")=="Роздільник","Ukrainian dock menus");
+   Require(L.T("Выберите приложение для OrbitDock")=="Виберіть програму для OrbitDock"&&L.T("Основной  ").EndsWith("  "),"Ukrainian app selector and spacing");
+   var packPath=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"docs","languages","zz.lang");
+   File.WriteAllText(packPath,"Add item=Test menu\nQuit OrbitDock={9}\n");
+   L.Set("zz");
+   Require(L.T("Добавить элемент")=="Test menu"&&L.T("Закрыть OrbitDock")=="Quit OrbitDock"&&L.T("Монитор")=="Monitor","Load custom pack with safe English fallback");
+   File.Delete(packPath);
+   L.Set("../zz");
+   Require(L.Language=="en","Reject invalid language identifiers");
    cfg.Fx.Language="en";L.Set("en");Refresh(false);
+   var picture=CaptureDock();
+   var pixels=new byte[picture.PixelWidth*picture.PixelHeight*4];
+   picture.CopyPixels(pixels,picture.PixelWidth*4,0);
+   Require(picture.IsFrozen&&pixels.Where((value,idx)=>idx%4==3).Any(value=>value>0)&&pixels[3]==0,"Capture visible panel with transparent corners");
    var menu=Menu(null);
    Require((string)((MenuItem)menu.Items[0]).Header=="Add item","English context menu");
    var combined=menu.Items.OfType<MenuItem>().Single(mi=>mi.Header.ToString()=="Monitor").Items.OfType<MenuItem>().Single(mi=>mi.Header.ToString()=="All monitors");
@@ -358,6 +372,7 @@ partial class Dock {
    var dividerB=new Item{Sep=true,Name="B"};
    cfg.Items.Insert(1,dividerA);cfg.Items.Insert(2,dividerB);
    cfg.Locked=true;cfg.FreeDividers=false;
+   Require(!CanRemoveByDrag(false)&&CanRemoveByDrag(true),"Require Ctrl to drag locked items off the dock");
    var dividerMenu=Menu(dividerA);
    var allow=dividerMenu.Items.OfType<MenuItem>().First(t=>t.Header.ToString()==L.T("Разрешить перемещение разделителей"));
    allow.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
@@ -377,6 +392,7 @@ partial class Dock {
    Require(CanUndo,"Undo a separator without unlocking icons");
    Undo();
    Require(cfg.Items[1].Sep&&cfg.Items[1].Name=="A","Undo divider move");
+   Require(!CanRemoveByDrag(false),"Free separators stay protected from accidental removal");
    cfg.Locked=false;cfg.FreeDividers=false;cfg.Items=prior;cfg.Fx.Side=0;Refresh();
    var sample=new Window{Width=270,Height=150,Title="OrbitDock test window"};
    sample.Show();

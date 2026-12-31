@@ -1,15 +1,62 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Linq;
 
 internal static class L {
- internal static bool English=CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en";
+ internal static string Language="ru";
+ internal static bool English{get{return Language=="en";}}
+ static readonly Dictionary<string,string> pack=new Dictionary<string,string>(StringComparer.Ordinal);
+ static string Folder{get{return Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"docs","languages");}}
+ static L(){Set("auto");}
+ internal static string[] Languages(){
+  var result=new List<string>{"auto","ru","en"};
+  try{
+   foreach(var name in Directory.GetFiles(Folder,"*.lang").Select(Path.GetFileNameWithoutExtension).OrderBy(x=>x)){
+    if(System.Text.RegularExpressions.Regex.IsMatch(name,@"^[a-z]{2}(-[A-Z]{2})?$")&&!result.Contains(name))result.Add(name);
+   }
+  }catch(IOException){}catch(UnauthorizedAccessException){}
+  return result.ToArray();
+ }
+ internal static string LanguageName(string code){
+  if(code=="auto")return "Auto";
+  if(code=="en")return "English";
+  if(code=="ru")return "Русский";
+  if(code=="uk")return "Українська";
+  try{return CultureInfo.GetCultureInfo(code).NativeName;}catch(CultureNotFoundException){return code;}
+ }
  internal static void Set(string lang){
-  English=lang=="en"||(lang=="auto"&&CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en");
+  pack.Clear();
+  bool automatic=lang=="auto";
+  if(automatic)lang=CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+  Language=lang=="ru"||lang=="en"?lang:automatic?"ru":"en";
+  if(lang==Language||!Languages().Contains(lang))return;
+  try{
+   var path=Path.Combine(Folder,lang+".lang");
+   if(new FileInfo(path).Length>524288)return;
+   foreach(var line in File.ReadLines(path,System.Text.Encoding.UTF8)){
+    int eq=line.IndexOf('=');
+    if(eq<=0||line.StartsWith("#"))continue;
+    string key=line.Substring(0,eq).Trim(),value=line.Substring(eq+1).Trim();
+    if(key.Length==0||value.Length==0||value.Length>1024)continue;
+    if(key.Contains("|")&&key.Substring(key.IndexOf('|'))!=value.Substring(Math.Max(0,value.IndexOf('|'))))continue;
+    if(value.IndexOfAny(new[]{'{','}'})>=0||key.Contains("{")){
+     if(!key.Contains("{0}")||!value.Contains("{0}")||!value.Contains("{1}"))continue;
+     if(value.Replace("{0}","").Replace("{1}","").IndexOfAny(new[]{'{','}'})>=0)continue;
+    }
+    pack[key]=value;
+   }
+   Language=lang;
+  }catch(IOException){pack.Clear();}catch(UnauthorizedAccessException){pack.Clear();}
  }
  internal static string T(string text){
   string value;
-  return English&&text!=null&&translations.TryGetValue(text,out value)?value:text;
+  if(Language=="ru"||text==null||!translations.TryGetValue(text,out value))return text;
+  string translated;
+  if(pack.Count==0||!pack.TryGetValue(value.Trim(),out translated))return value;
+  int left=value.Length-value.TrimStart().Length;
+  return value.Substring(0,left)+translated+value.Substring(value.TrimEnd().Length);
  }
  static readonly Dictionary<string,string> translations=new Dictionary<string,string>(StringComparer.Ordinal){
   {"Не удалось прочесть профиль.","OrbitDock could not read your profile."},
@@ -127,6 +174,7 @@ internal static class L {
   {"Положение на экране","Screen position"},
   {"Монитор","Monitor"},
   {"Все мониторы","All monitors"},
+  {"Сохранить снимок панели…","Save dock screenshot…"},
   {"Основной  ","Primary  "},
   {"Закрыть OrbitDock","Quit OrbitDock"},
   {"Найдено ","Results: "},

@@ -1,8 +1,10 @@
-$ErrorActionPreference='Stop'
+﻿$ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 $dir=New-Item -ItemType Directory (Join-Path ([IO.Path]::GetTempPath()) ('OrbitDesktop-'+[guid]::NewGuid().ToString('N')))
 $f="$env:windir\Microsoft.NET\Framework64\v4.0.30319"
 $files=Get-ChildItem (Join-Path $root 'src') -Filter '*.cs' | Where-Object Name -ne 'Picker.cs' | Select-Object -ExpandProperty FullName
+New-Item -ItemType Directory -Force (Join-Path $dir.FullName 'docs') | Out-Null
+Copy-Item (Join-Path $root 'docs\languages') (Join-Path $dir.FullName 'docs') -Recurse
 Push-Location $dir.FullName
 try {
     Write-Output "Desktop test files $($dir.FullName)"

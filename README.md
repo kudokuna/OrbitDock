@@ -11,7 +11,7 @@
 
 OrbitDock puts desktop programs, installed Microsoft Store apps, files and folders on one animated strip along any edge of your screen. Start with five Windows shortcuts or bring over your existing RocketDock shortcuts on first launch.
 
-**Choose English or Russian in General settings.** The [user guide](docs/guide.md) maps English instructions to the labels you will see.
+**Choose English, Russian or Ukrainian in General settings.** The [user guide](docs/guide.md) maps English instructions to the labels you will see.
 
 ## Get started
 

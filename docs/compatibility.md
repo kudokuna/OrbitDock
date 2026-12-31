@@ -18,7 +18,7 @@ In a local comparison with RocketDock 1.3.5, the same 34 shortcuts and six separ
 
 ## Known differences
 
-- English and Russian are available in General. Choose Save to apply the language.
+- English, Russian and Ukrainian are available in General. Choose Save to apply the language.
 - Minimized windows use DWM thumbnails with an icon fallback. Windows retains taskbar entries.
 - Window matching uses executable paths, the saved targets of local .lnk files, or packaged application IDs. The running indicator skips UNC shortcut files. Shared host processes and elevated apps may behave differently.
 - The [optional x86 bridge](build.md#optional-32-bit-docklets) runs a separate process for each legacy docklet. RocketClock has been tested. A separate 32-bit callback probe verifies drag-and-drop, tile bounds, alignment, mouse lock, long presses, double-clicks, menu actions and helper shutdown. Other DLLs may require callbacks the bridge does not implement. The preview does not bundle original RocketDock plug-ins.

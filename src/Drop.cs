@@ -80,11 +80,15 @@ partial class Dock{
   finally{pop.IsOpen=false;}
  }
  bool escapeDrag;
+ bool CanRemoveByDrag(bool control){
+  return !cfg.Locked||control;
+ }
  void DragItem(Border tile,Item i){
+  bool overrideLock=(Keyboard.Modifiers&ModifierKeys.Control)!=0;
   pressed=null;dragging=true;escapeDrag=false;
   try{
    var result=DragDrop.DoDragDrop(tile,new DataObject("OrbitDock.Move",cfg.Items.IndexOf(i).ToString()),DragDropEffects.Move);
-   if((!cfg.Locked||!i.Sep)&&result==DragDropEffects.None&&!escapeDrag&&Mouse.LeftButton==MouseButtonState.Released&&cfg.Items.Contains(i)){
+   if(CanRemoveByDrag(overrideLock)&&result==DragDropEffects.None&&!escapeDrag&&Mouse.LeftButton==MouseButtonState.Released&&cfg.Items.Contains(i)){
     var p=Mouse.GetPosition(panel);
     if(p.X< -28||p.Y< -28||p.X>panel.ActualWidth+28||p.Y>panel.ActualHeight+28){
      Unpin(i);

@@ -10,7 +10,7 @@ If there is no previous profile or usable import, you get This PC, Documents, Do
 
 For a separate portable copy, run the packaging script in the [build guide](build.md) and extract its ZIP into a new folder. Its preset takes precedence over the local profile, leaving the local layout unchanged.
 
-Right-click an icon or empty panel space to open the menu. Under **General → Language after saving**, choose English or Russian and save. Auto follows the Windows display language, with Russian as the fallback.
+Right-click an icon or empty panel space to open the menu. Under **General → Language after saving**, choose English, Russian or Ukrainian and save. Auto follows the Windows display language, with Russian as the fallback.
 
 | English action | On screen |
 | --- | --- |
@@ -30,7 +30,7 @@ Right-click an icon or empty panel space to open the menu. Under **General → L
 2. Double-click a match or press Enter. Escape cancels the picker.
 3. Click the new icon. OrbitDock uses the Windows application ID to launch it.
 
-For desktop shortcuts, drag files onto **+** or hold Shift while dropping. Drag icons to reorder them. Drag a shortcut off the dock to unpin it. The original file stays in place. Hold Ctrl to move a locked shortcut temporarily.
+For desktop shortcuts, drag files onto **+** or hold Shift while dropping. Drag icons to reorder them. Drag a shortcut off the dock to unpin it. The original file stays in place. Hold Ctrl when starting a drag to move or unpin a locked shortcut or separator. Enabling separator movement by itself only unlocks reordering.
 
 Dropping files onto the center of a program, folder or Recycle Bin icon opens an action menu. You can open the files in the program, copy them into the folder or send them to the Recycle Bin. Check the destination before confirming. Undo only restores the dock layout. It cannot reverse file operations.
 
@@ -136,3 +136,11 @@ In **Icon properties**, preview the selected image and use **Default icon** to r
 ## Docklet mouse gestures
 
 For docklets that support it, hold the left button over a stationary icon for 550 ms to trigger its hold action. Moving away cancels the timer. A double-click delivers the first click and then the double-click event. Docklets without either callback continue to receive ordinary clicks.
+
+## Save a dock image
+
+Right-click the panel and choose **Save dock screenshot…** to export a transparent PNG at the current display scale. The image includes the dock and its icons. Live window thumbnails use application icons in the exported file.
+
+## Add a translation
+
+Copy `docs/languages/uk.lang` to a new UTF-8 file in the same directory. Use a two-letter language code such as `de.lang` or a regional name such as `pt-BR.lang`. Each line maps an English label to a translation, separated by the first equals sign. Keep the English key, format placeholders and file extensions intact. Lines starting with # are comments. Missing entries use English. Open General, select the language and save. The app picker reads the same file. In Auto mode, Windows selects the two-letter language when available.

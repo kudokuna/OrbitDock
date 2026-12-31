@@ -99,8 +99,8 @@ partial class Dock {
  bool startupBefore,startupAfter;
  void General(TabControl tabs){
   var p=Page(tabs,L.T("Общие"));
-  var langs=new[]{"auto","ru","en"};
-  Choice(p,L.T("Язык интерфейса после сохранения"),new[]{"Auto","Русский","English"},Math.Max(0,Array.IndexOf(langs,fx.Language)),v=>fx.Language=langs[v]);
+  var langs=L.Languages();
+  Choice(p,L.T("Язык интерфейса после сохранения"),langs.Select(L.LanguageName).ToArray(),Math.Max(0,Array.IndexOf(langs,fx.Language)),v=>fx.Language=langs[v]);
   Toggle(p,L.T("Запускать OrbitDock при входе в Windows"),startupAfter,v=>startupAfter=v);
   Toggle(p,L.T("Сохранять профиль в Settings.ini рядом с программой"),requestedPortable,v=>requestedPortable=v);
   Toggle(p,L.T("Показывать свёрнутые окна на панели"),fx.Minimized,v=>{fx.Minimized=v;UpdateWindows();});
