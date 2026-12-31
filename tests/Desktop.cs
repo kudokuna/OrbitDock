@@ -47,14 +47,26 @@ partial class Dock {
    Require(!Directory.GetFiles(directory,"*.tmp").Any(),label+" leave no staged files");
   }finally{file=previous;portableFile=before;}
  }
+ void VerifySwitcher(string stage){
+  var dockHandle=new System.Windows.Interop.WindowInteropHelper(this).Handle;
+  int extendedStyle=ReadWindowStyle(dockHandle,-20);
+  Require(IsVisible&&dockHandle!=IntPtr.Zero&&!ShowInTaskbar&&(extendedStyle&0x40080)==0x80,
+   "Alt+Tab exclusion on visible dock "+stage);
+ }
  async void Verify(){
   try{
    monitor.Stop();
+   VerifySwitcher("after startup");
+   Hide();
+   Show();
+   await Task.Delay(80);
+   VerifySwitcher("after hiding and showing");
    RecoveryChecks(false);RecoveryChecks(true);
    cfg.Fx.Language="en";L.Set("en");Refresh(false);
    var menu=Menu(null);
    Require((string)((MenuItem)menu.Items[0]).Header=="Add item","English context menu");
    Options();await Task.Delay(200);
+   VerifySwitcher("with settings open");
    var root=(DockPanel)prefs.Content;var tabs=(TabControl)root.Children[2];
    foreach(TabItem t in tabs.Items){
     tabs.SelectedItem=t;await Task.Delay(45);Sample(prefs,t.Header.ToString());
@@ -71,6 +83,7 @@ partial class Dock {
    foreach(var edge in new[]{0,1,2,3}){
     cfg.Fx.Side=edge;Refresh(false);await Task.Delay(100);
     Require(wide&&view.ScrollableWidth>0,"Scrollable dock "+edge);
+    VerifySwitcher("after moving to edge "+edge);
     view.ScrollToLeftEnd();await Task.Delay(55);
     Sample(this,"compact"+edge);
     foreach(var j in new[]{0,9,row.Children.Count-2,row.Children.Count-1}){
@@ -125,6 +138,35 @@ partial class Dock {
    Require(panel.parts!=null&&divider==null&&applied==localPrefix+"Local sample","Load local skin without separator");
    prefs.Close();
    Require(!classic&&applied==modern[0],"Cancel local skin");
+   var nestedFolder=Directory.CreateDirectory(Path.Combine(skinDir,"Symbols")).FullName;
+   var nestedIcon=Path.Combine(nestedFolder,"selected.png");
+   File.Copy("Хром.png",nestedIcon);
+   var nestedField=new TextBox{Text=Path.Combine(skinDir,"panel.png")};
+   var navTimer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(100)};
+   int navTicks=0,navStep=0;
+   navTimer.Tick+=(s,e)=>{
+    var dialog=OwnedWindows.Cast<Window>().FirstOrDefault(win=>win.Title==L.T("Библиотека значков"));
+    if(dialog==null)return;
+    if(++navTicks>45){navTimer.Stop();dialog.Close();return;}
+    var body=(DockPanel)dialog.Content;
+    var nav=(DockPanel)body.Children[2];
+    var sub=nav.Children.OfType<ComboBox>().Single();
+    if(navStep==0&&sub.Items.Contains("Symbols")){
+     navStep=1;sub.SelectedItem="Symbols";return;
+    }
+    if(navStep==1&&body.Children.OfType<ListBox>().Single().Items.Count>0){
+     navStep=2;nav.Children.OfType<Button>().Single().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));return;
+    }
+    if(navStep==2&&sub.Items.Contains("Symbols")){
+     navStep=3;sub.SelectedItem="Symbols";return;
+    }
+    if(navStep==3&&body.Children.OfType<ListBox>().Single().Items.Count>0){
+     navTimer.Stop();Sample(dialog,"subfolders");
+     ((DockPanel)body.Children[1]).Children.OfType<Button>().First().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    }
+   };
+   navTimer.Start();Gallery(this,nestedField);navTimer.Stop();
+   Require(nestedField.Text==nestedIcon&&draftFolders=="","Browse into subfolder, back and select without adding a folder");
    var destination=new TextBox();
    if(Directory.Exists(System.IO.Path.Combine(old,"Icons"))){
    var timer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(120)};
@@ -132,7 +174,7 @@ partial class Dock {
    timer.Tick+=(s,e)=>{
     var gallery=OwnedWindows.Cast<Window>().FirstOrDefault(w=>w.Title==L.T("Библиотека значков"));
     if(gallery==null)return;
-    var content=(DockPanel)gallery.Content;var icons=(ListBox)content.Children[4];
+    var content=(DockPanel)gallery.Content;var icons=content.Children.OfType<ListBox>().Single();
     if(icons.Items.Count<1&&++attempts<40)return;
     timer.Stop();Sample(gallery,"gallery");
     if(icons.Items.Count==0){gallery.Close();return;}

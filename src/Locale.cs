@@ -29,6 +29,8 @@ internal static class L {
   {"Библиотека значков","Icon library"},
   {"Убрать папку из списка","Remove folder from list"},
   {"Добавить папку","Add folder"},
+  {"На уровень выше","Parent folder"},
+  {"Вложенные папки","Subfolders"},
   {"Выбрать","Choose"},
   {"Подписи","Captions"},
   {"Предпросмотр","Preview"},

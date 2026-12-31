@@ -57,6 +57,10 @@ partial class Dock {
   var grid=new ListBox{Background=Paint("#202D40"),BorderThickness=new Thickness(0),ItemsPanel=new ItemsPanelTemplate(new FrameworkElementFactory(typeof(WrapPanel)))};
   ScrollViewer.SetHorizontalScrollBarVisibility(grid,ScrollBarVisibility.Disabled);
   root.Children.Add(grid);
+  var navigation=new DockPanel{Margin=new Thickness(0,8,0,0)};
+  DockPanel.SetDock(navigation,System.Windows.Controls.Dock.Top);
+  root.Children.Insert(2,navigation);
+  var children=new ComboBox{Padding=new Thickness(5)};
   var folders=draftFolders.Split(new[]{'|'},StringSplitOptions.RemoveEmptyEntries).ToList();
   var stock=Path.Combine(old,"Icons");
   string current=Directory.Exists(stock)?stock:folders.FirstOrDefault()??"";
@@ -67,6 +71,41 @@ partial class Dock {
   Action<string> populate=where=>{
    var paths=new[]{stock,where}.Concat(folders).Where(x=>!string.IsNullOrEmpty(x)&&(x!=stock||Directory.Exists(stock))).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
    dirs.ItemsSource=paths;dirs.SelectedItem=where; if(dirs.SelectedIndex<0&&paths.Length>0)dirs.SelectedIndex=0;
+  };
+  var up=Btn("↑",()=>{
+   var directory=dirs.SelectedItem as string;
+   if(directory==null)return;
+   var parent=Directory.GetParent(directory);
+   if(parent!=null)populate(parent.FullName);
+  });
+  up.ToolTip=L.T("На уровень выше");
+  DockPanel.SetDock(up,System.Windows.Controls.Dock.Right);
+  navigation.Children.Add(up);
+  navigation.Children.Add(children);
+  children.SelectionChanged+=(s,e)=>{
+   var folder=dirs.SelectedItem as string;
+   if(folder!=null&&children.SelectedIndex>0)populate(Path.Combine(folder,(string)children.SelectedItem));
+  };
+  int folderVersion=0;
+  dirs.SelectionChanged+=async (s,e)=>{
+   int ticket=++folderVersion;
+   string folder=dirs.SelectedItem as string;
+   navigation.Visibility=Visibility.Collapsed;
+   children.ItemsSource=null;
+   if(folder==null)return;
+   up.IsEnabled=Path.GetPathRoot(folder)!=folder;
+   string[] names;
+   try{
+    names=await Task.Run(()=>Directory.EnumerateDirectories(folder)
+     .Select(path=>Path.GetFileName(path)).OrderBy(name=>name,StringComparer.CurrentCultureIgnoreCase).ToArray());
+   }catch(IOException){names=new string[0];}
+   catch(UnauthorizedAccessException){names=new string[0];}
+   catch(System.Security.SecurityException){names=new string[0];}
+   if(ticket!=folderVersion)return;
+   children.ItemsSource=new[]{L.T("Вложенные папки")}.Concat(names).ToArray();
+   children.SelectedIndex=0;
+   children.IsEnabled=names.Length>0;
+   navigation.Visibility=names.Length>0||up.IsEnabled?Visibility.Visible:Visibility.Collapsed;
   };
   var plus=Btn("+",()=>{
    using(var f=new System.Windows.Forms.FolderBrowserDialog{ShowNewFolderButton=false}){
@@ -119,7 +158,7 @@ partial class Dock {
     if(ticket==version&&grid.Items.Count==0)status.Text=L.T("Найдено ")+"0";
    }catch(Exception err){if(ticket==version)status.Text=err.Message;}
   };
-  w.Closed+=(s,e)=>version++;
+  w.Closed+=(s,e)=>{version++;folderVersion++;};
   w.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape)w.Close();};
   dirs.SelectionChanged+=(s,e)=>reload();search.TextChanged+=(s,e)=>reload();
   w.Loaded+=(s,e)=>{populate(current);search.Focus();};

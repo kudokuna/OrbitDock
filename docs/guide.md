@@ -68,7 +68,7 @@ If Bridge.exe and a local RocketDock installation are available, look under **Д
 
 ## Browse your icons
 
-Right-click a shortcut, choose **Icon properties** and click **Library** beside the image field. Choose a folder from the list or press **+** to add your own. Type part of a filename, check the preview and click **Choose**. Save the shortcut to keep the selection. The minus button removes a folder from the list and leaves its files on disk. The gallery shows up to 500 matches at a time. Use a more specific search for larger collections.
+Right-click a shortcut, choose **Icon properties** and click **Library** beside the image field. Choose a folder from the list or press **+** to add your own. Choose **Subfolders** to browse one level deeper or press **↑** to return to the parent folder. Browsing leaves the list of saved folders intact. Type part of a filename in the current folder, check the preview and click **Choose**. Save the shortcut to keep the selection. The minus button removes a folder from the list and leaves its files on disk. The gallery shows up to 500 matches at a time. Use a more specific search for larger collections.
 
 The Recycle Bin has separate selectors for its empty and full states. On a portable installation, keep your custom pictures inside the program folder so that the profile can store relative paths.
 
