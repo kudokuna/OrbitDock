@@ -152,6 +152,28 @@ partial class Dock {
     Undo();Require(Load().Items.Count==5&&cfg.Items[1].Target==tileToRemove.Target,"Restore removed shortcut "+flavor);
    }
    cfg.Fx.Theme=originalStyle;Refresh(false);
+   var linkPath=Path.Combine(home,"Orbit test shortcut.lnk");
+   object com=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+   try{
+    dynamic shell=com;dynamic link=shell.CreateShortcut(linkPath);
+    string path=System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName;
+    link.TargetPath=path;link.Arguments="--original";link.WorkingDirectory=home;link.Save();
+    var pinned=new Item{Target=linkPath,Name="Sample shortcut"};
+    var live=new AppWindow{path=path,app=""};
+    Require(Match(live,pinned)&&AppTarget(pinned)&&pinned.Target==linkPath,"Resolve a real .lnk without rewriting the launch path");
+    var tile=new BadgeTile{Tag=pinned};
+    row.Children.Add(tile);cfg.Fx.Running=true;windows.Add(live);Mark();
+    Require(tile.active,"Running badge through a shortcut");
+    windows.Remove(live);Mark();Require(!tile.active,"Clear shortcut badge after exit");
+    row.Children.Remove(tile);cfg.Fx.Running=false;
+    link.TargetPath=home;link.Save();File.SetLastWriteTimeUtc(linkPath,DateTime.UtcNow.AddSeconds(3));
+    Require(!Match(live,pinned)&&!AppTarget(pinned)&&Directory.Exists(LaunchPath(pinned)),"Follow a retargeted folder link");
+    File.Delete(linkPath);
+    Require(!AppTarget(pinned)&&!Match(live,pinned),"Forget target when a link disappears");
+    File.WriteAllText(linkPath,"not a shell link");
+    Require(!Match(live,pinned),"Ignore malformed links");
+    Require(!Match(live,new Item{Target=@"\\invalid\share\Untrusted.lnk"}),"Skip remote link resolution while marking windows");
+   }finally{System.Runtime.InteropServices.Marshal.FinalReleaseComObject(com);}
    var prior=cfg.Items.ToList();
    Profile("Shortcuts");
    var profile=Load().Layouts.Single(x=>x.Name=="Shortcuts");
@@ -213,8 +235,27 @@ partial class Dock {
    var fixture=new AppWindow{h=new System.Windows.Interop.WindowInteropHelper(sample).Handle,processId=-1};
    RequestClose(fixture);await Task.Delay(90);
    Require(sample.IsVisible,"Ignore stale window handle");
-   fixture.processId=System.Diagnostics.Process.GetCurrentProcess().Id;
-   RequestClose(fixture);await Task.Delay(150);
+   var myProc=System.Diagnostics.Process.GetCurrentProcess();
+   fixture.processId=myProc.Id;fixture.path=myProc.MainModule.FileName;fixture.title="Test_document";fixture.app="";
+   var shortcut=Path.Combine(home,"test-window.lnk");
+   dynamic creator=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+   dynamic testLink=creator.CreateShortcut(shortcut);testLink.TargetPath=fixture.path;testLink.Save();
+   System.Runtime.InteropServices.Marshal.FinalReleaseComObject(testLink);
+   System.Runtime.InteropServices.Marshal.FinalReleaseComObject(creator);
+   var runningItem=new Item{Target=shortcut,Name="Window sample",OpenExisting=true};
+   windows.Add(fixture);
+   var actions=Menu(runningItem).Items.OfType<MenuItem>().ToList();
+   Require(actions.Any(t=>(string)t.Header==L.T("Свойства в Windows…"))&&actions.Any(t=>(string)t.Header==L.T("Расположение исходного файла")),"Shortcut Windows actions");
+   var openMenu=actions.First(t=>t.Header.ToString().StartsWith(L.T("Открытые окна")+" ("));
+   var submenu=(MenuItem)openMenu.Items[0];
+   Require(((TextBlock)submenu.Header).Text==fixture.title,"Show the selected window title");
+   sample.WindowState=WindowState.Minimized;await Task.Delay(200);
+   Run(runningItem);await Task.Delay(300);
+   Require(sample.WindowState==WindowState.Normal&&sample.IsVisible,"Activate minimized .lnk without spawning a second instance");
+   runningItem.Actions=false;
+   Require(!Menu(runningItem).Items.OfType<MenuItem>().Any(m1=>m1.Header.ToString().StartsWith(L.T("Открытые окна")+" (")),"Respect shortcut menu override");
+   ((MenuItem)submenu.Items[1]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));await Task.Delay(180);
+   windows.Remove(fixture);
    Require(!sample.IsVisible&&IsLoaded,"Close only selected sample window");
    var a=new AppWindow{h=new IntPtr(501),path="First",title="A",app="",minimized=true};
    var b=new AppWindow{h=new IntPtr(502),path="Second",title="B",app="",minimized=true};

@@ -29,12 +29,14 @@ partial class Dock{
  }
  void SpecialMenu(ContextMenu m,Item i){
   if(i==null||i.Sep||!i.Actions)return;
+  AddRunningMenu(m,i);
   if(i.Special=="bin"){
    m.Items.Add(ActionItem(L.T("Открыть Корзину"),()=>Run(i)));
    m.Items.Add(ActionItem(L.T("Очистить Корзину…"),()=>{SHEmptyRecycleBin(hwnd,null,0);ReadBin();}));
   }else if(i.Target!=""&&!i.Target.StartsWith("::")&&i.Target!="ms-settings:"){
-   m.Items.Add(ActionItem(L.T("Показать в проводнике"),()=>{try{Process.Start(explorer,"/select,\""+i.Target+"\"");}catch(Exception ex){MessageBox.Show(ex.Message);}}));
-   if(i.Target.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))
+   m.Items.Add(ActionItem(L.T("Показать в проводнике"),()=>RevealFile(i.Target)));
+   FileActions(m,i);
+   if(AppTarget(i))
     m.Items.Add(ActionItem(L.T("Открыть новый экземпляр"),()=>{var copy=i.Copy();copy.ForceNew=true;Run(copy);}));
   }
  }
@@ -89,8 +91,8 @@ partial class Dock{
    }
   }finally{dragging=false;}
  }
- static bool AppTarget(Item i){return i!=null&&i.Target.EndsWith(".exe",StringComparison.OrdinalIgnoreCase);}
- bool Handles(Item i){return i!=null&&i.Window==IntPtr.Zero&&!i.Sep&&(i.Special=="bin"||PluginAccepts(i)||AppTarget(i)||Directory.Exists(i.Target));}
+ static bool AppTarget(Item i){return i!=null&&LaunchPath(i).EndsWith(".exe",StringComparison.OrdinalIgnoreCase);}
+ bool Handles(Item i){return i!=null&&i.Window==IntPtr.Zero&&!i.Sep&&(i.Special=="bin"||PluginAccepts(i)||AppTarget(i)||Directory.Exists(LaunchPath(i)));}
  void PinPaths(string[] paths,int index){
   if(!CanMove||paths.Length==0)return;
   Remember();
@@ -113,9 +115,10 @@ partial class Dock{
      else FileSystem.DeleteFile(p,UIOption.AllDialogs,RecycleOption.SendToRecycleBin,UICancelOption.ThrowException);
     }
     ReadBin();
-   }else if(Directory.Exists(i.Target)){
+   }else if(Directory.Exists(LaunchPath(i))){
+    string destination=LaunchPath(i);
     foreach(var p in paths){
-     string dst=Path.Combine(i.Target,Path.GetFileName(p));
+     string dst=Path.Combine(destination,Path.GetFileName(p));
      if(Directory.Exists(p))FileSystem.CopyDirectory(p,dst,UIOption.AllDialogs,UICancelOption.ThrowException);
      else FileSystem.CopyFile(p,dst,UIOption.AllDialogs,UICancelOption.ThrowException);
     }

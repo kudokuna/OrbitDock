@@ -116,3 +116,11 @@ The importer reads the Icons section. It accepts Unicode, UTF-8, and text in the
 Classic skins can supply Indicator.png and Poof.png in their folder. The indicator appears when **General → Mark running programs** is enabled. A removal strip consists of square frames arranged in a single row or column. OrbitDock reads up to 120 frames. Classic themes also check the installed RocketDock Defaults folders for the local images. Modern themes use a blue marker and a fading particle effect.
 
 To disable the effect, open **Animation → Animate shortcut removal**. OrbitDock also follows the Windows client animation preference. Removing a tile leaves the target file in place. Use **Undo layout change** to put it back.
+
+## Windows shortcuts and existing instances
+
+Right-click a pinned Windows shortcut and choose **Icon properties**. In the instance selector, choose **Always activate an existing window** to bring the first matching window forward. A shortcut to a desktop executable can match a running process by its saved target. OrbitDock still launches the original .lnk, preserving its arguments and working directory.
+
+When the running-window scan is active, right-click a pinned program and expand **Open windows**. Select a title to restore or close just that window. Windows can ask you to save work before closing it. **Windows properties** opens the native property sheet. **Open target location** reveals the file pointed to by a local shortcut.
+
+To pin a shortcut to a folder, drag it onto the plus sign. Dropping a file on that shortcut lets you copy it to the destination. For a link to a program, choose **Open with** to pass files to the application.

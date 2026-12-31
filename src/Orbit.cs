@@ -17,6 +17,9 @@ using Path=System.IO.Path;
 
 public class Item {
  internal IntPtr Window;
+ internal string LinkSource,LinkPath;
+ internal DateTime LinkTime;
+ internal long LinkSize;
  public string Name="",Target="",Args="",Dir="",Icon="",AppId="";
  public Item Copy(){return (Item)MemberwiseClone();}
  public string Special="",Module="",Key="";

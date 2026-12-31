@@ -69,13 +69,13 @@ partial class Dock {
   return result;
  }
  static bool Match(AppWindow w,Item i){
-  return i!=null&&((i.AppId!=""&&string.Equals(i.AppId,w.app,StringComparison.OrdinalIgnoreCase))||(i.Target!=""&&string.Equals(i.Target,w.path,StringComparison.OrdinalIgnoreCase)));
+  return i!=null&&((i.AppId!=""&&string.Equals(i.AppId,w.app,StringComparison.OrdinalIgnoreCase))||(i.Target!=""&&!string.IsNullOrEmpty(w.path)&&string.Equals(LaunchPath(i),w.path,StringComparison.OrdinalIgnoreCase)));
  }
  static void ActivateWindow(IntPtr h){
   if(IsIconic(h))ShowWindowAsync(h,9);SetForegroundWindow(h);
  }
  bool Existing(Item i){
-  var w=windows.FirstOrDefault(x=>Match(x,i)&&IsWindow(x.h));
+  var w=windows.FirstOrDefault(x=>Match(x,i)&&SameWindow(x));
   if(w==null)return false;ActivateWindow(w.h);return true;
  }
  async void UpdateWindows(){
