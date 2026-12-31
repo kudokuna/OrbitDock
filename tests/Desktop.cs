@@ -36,6 +36,44 @@ partial class Dock {
    ((Button)((StackPanel)root.Children[1]).Children[2]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
    Require(!L.English&&Load().Fx.Language=="ru","Russian saved");
    Options();preview.Language="en";prefs.Close();Require(!L.English,"Cancel language");
+   var originalLayout=cfg.Items.ToList();
+   var baseFx=cfg.Fx.Copy();
+   cfg.Fx.FixedWidth=true;cfg.Fx.WidthPct=18;cfg.Fx.Hover=2;cfg.Fx.ZoomMs=85;
+   for(int copy=0;copy<3;copy++)cfg.Items.AddRange(originalLayout.Select(it=>it.Copy()));
+   foreach(var edge in new[]{0,1,2,3}){
+    cfg.Fx.Side=edge;Refresh(false);await Task.Delay(100);
+    Require(wide&&view.ScrollableWidth>0,"Scrollable dock "+edge);
+    view.ScrollToLeftEnd();await Task.Delay(55);
+    Sample(this,"compact"+edge);
+    foreach(var j in new[]{0,9,row.Children.Count-2,row.Children.Count-1}){
+     if(j==9)view.ScrollToHorizontalOffset(9.5*(unit+gap)-view.ViewportWidth/2);
+     if(j>=row.Children.Count-2)view.ScrollToRightEnd();
+     await Task.Delay(75);
+     var tile=(Border)row.Children[j];
+     double offset=view.HorizontalOffset;
+     Zoom(tile);await Task.Delay(175);UpdateLayout();
+     var child=(FrameworkElement)tile.Child;
+     var box=child.TransformToAncestor(this).TransformBounds(new Rect(child.RenderSize));
+     bool fits=box.Left>=-1&&box.Right<=ActualWidth+1&&box.Top>=-1&&box.Bottom<=ActualHeight+1;
+     Require(fits&&Math.Abs(box.Width-fx.Max)<2&&Math.Abs(view.HorizontalOffset-offset)<1,"Full zoom without scrolling edge "+edge+" tile "+j+" "+box);
+     Sample(this,"compact"+edge+"-"+j);
+     Zoom(null);await Task.Delay(120);
+     Require(Math.Abs(view.HorizontalOffset-offset)<1&&Math.Abs(tile.ActualWidth-unit-gap)<1,"Restore width and offset "+edge+"/"+j);
+    }
+   }
+   cfg.Fx.Side=0;cfg.Fx.Hover=0;Refresh(false);await Task.Delay(100);
+   view.ScrollToLeftEnd();await Task.Delay(60);
+   var leftmost=(Border)row.Children[0];
+   Zoom(leftmost);await Task.Delay(140);
+   Require(Math.Abs(leftmost.ActualWidth-unit-gap)<1,"Disable compact magnification");
+   cfg.Fx.Hover=2;cfg.Fx.Radius=2;cfg.Fx.Max=94;cfg.Size=30;
+   cfg.Fx.Theme="RocketDock · CrystalXP.net";cfg.Fx.Glass=100;Refresh(false);await Task.Delay(140);
+   view.ScrollToLeftEnd();await Task.Delay(65);
+   var selectedIcon=(Border)row.Children[4];
+   Zoom(selectedIcon);await Task.Delay(280);Sample(this,"classic-overflow");
+   Require(Math.Abs(selectedIcon.ActualWidth-gap-94)<1,"Classic zoom with scroll");
+   cfg.Fx=baseFx;cfg.Items=originalLayout;cfg.Size=36;Refresh(false);await Task.Delay(110);
+   Require(!wide&&panel.Child==row,"Switch back to normal width");
    foreach(string theme in modern.Concat(retro)){
     cfg.Fx.Theme=theme;Refresh(false);await Task.Delay(85);Sample(this,L.T(theme));
     Require(applied==theme&&classic==retro.Contains(theme),"Built-in "+theme);

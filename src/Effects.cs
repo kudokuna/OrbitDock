@@ -66,19 +66,42 @@ partial class Dock {
  static DoubleAnimation Anim(double v,int ms){
   return new DoubleAnimation(v,TimeSpan.FromMilliseconds(ms)){EasingFunction=new QuadraticEase{EasingMode=EasingMode.EaseOut}};
  }
+ double ZoomAmount(Border target,int index,int j,int radius,double delta){
+  int distance=Math.Abs(index-j);
+  if(target==null||distance>radius)return 0;
+  var tile=(Border)row.Children[j];
+  if(tile.Tag is Item&&((Item)tile.Tag).Sep)return 0;
+  return fx.Hover>=3?delta:delta*(1+Math.Cos(Math.PI*distance/(radius+1)))/2;
+ }
  void Zoom(Border target){
   if(focusTile==target||PluginLocked(target))return;
   focusTile=target;
   int index=target==null?-100:row.Children.IndexOf(target);
   double delta=Math.Max(0,fx.Max-unit);
   int radius=fx.Hover==4?row.Children.Count:fx.Hover>=2?fx.Radius:0;
-  if(wide||fx.Hover==0)delta=0;
-  delta=Math.Min(delta,room/(fx.Hover==4?row.Children.Count:fx.Hover==3?radius*2+1:radius+1));
+  if(fx.Hover==0)delta=0;
+  if(wide){
+   // Keep the same scroll extent while animated tiles change their layout widths.
+   double viewport=view.ViewportWidth;
+   delta=Math.Min(delta,Math.Max(0,viewport-unit-gap));
+   double before=0,total=0,center=0;
+   for(int j=0;j<row.Children.Count;j++){
+    var tile=(Border)row.Children[j];
+    var item=tile.Tag as Item;
+    double baseWidth=item!=null&&item.Sep?tile.Width:unit+gap;
+    double growth=ZoomAmount(target,index,j,radius,delta);
+    if(j<index)before+=growth;
+    if(j==index){before+=growth*.5;center=total+baseWidth*.5-view.HorizontalOffset;}
+    total+=baseWidth;
+   }
+   double travel=target==null?0:Math.Max(0,(unit+gap+delta)*.5-Math.Min(center,viewport-center));
+   double correction=target==null?0:center<viewport*.5?travel:-travel;
+   scrollAnchor.BeginAnimation(TranslateTransform.XProperty,Anim(correction-before,fx.ZoomMs));
+  }else delta=Math.Min(delta,room/(fx.Hover==4?row.Children.Count:fx.Hover==3?radius*2+1:radius+1));
   for(int j=0;j<row.Children.Count;j++){
    var b=(Border)row.Children[j];
    if(b.Tag is Item&&((Item)b.Tag).Sep)continue;
-   int d=Math.Abs(index-j);
-   double add=target==null||d>radius?0:fx.Hover>=3?delta:delta*(1+Math.Cos(Math.PI*d/(radius+1)))/2;
+   double add=ZoomAmount(target,index,j,radius,delta);
    var child=(FrameworkElement)b.Child;
    child.Opacity=fx.Opaque&&add>0?1:fx.Icons/100.0;
    var scale=(ScaleTransform)child.RenderTransform;

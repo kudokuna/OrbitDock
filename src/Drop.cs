@@ -111,7 +111,7 @@ partial class Dock{
    b.BorderBrush=action?Brushes.Turquoise:Brushes.DeepSkyBlue;
    b.BorderThickness=action?new Thickness(2):after?new Thickness(0,0,2,0):new Thickness(2,0,0,0);
    if(wide){
-    var position=e.GetPosition(row).X-view.HorizontalOffset;
+    var position=e.GetPosition(overflowRow).X-view.HorizontalOffset;
     if(position<14)view.ScrollToHorizontalOffset(view.HorizontalOffset-10);
     if(position>view.ViewportWidth-14)view.ScrollToHorizontalOffset(view.HorizontalOffset+10);
    }

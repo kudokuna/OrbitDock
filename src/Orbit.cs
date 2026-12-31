@@ -41,6 +41,8 @@ partial class Dock:Window {
  Settings cfg;
  StackPanel row=new StackPanel{Orientation=Orientation.Horizontal};
  SkinPanel panel; ScrollViewer view;
+ readonly Canvas overflowRow=new Canvas();
+ readonly TranslateTransform scrollAnchor=new TranslateTransform();
  Dictionary<string,ImageSource> cache=new Dictionary<string,ImageSource>();
  bool picking;
  int beats;
@@ -185,7 +187,7 @@ partial class Dock:Window {
    var src=i==null?null:i.Special=="plugin"?PluginImage(i,b):ItemImage(i);
    FrameworkElement visual;
    if(src!=null)visual=new Image{Source=src,Width=size,Height=size};
-   else visual=new TextBlock{Text=i==null?"+":Symbol(i),Foreground=Paint("#BEEBFF"),FontSize=size*.78,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
+   else visual=new TextBlock{Text=i==null?"+":Symbol(i),Foreground=Paint("#BEEBFF"),FontSize=size*.74,Width=size,Height=size,TextAlignment=TextAlignment.Center,LineHeight=size,LineStackingStrategy=LineStackingStrategy.BlockLineHeight,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
    RenderOptions.SetBitmapScalingMode(visual,fx.Quality==0?BitmapScalingMode.NearestNeighbor:fx.Quality==1?BitmapScalingMode.LowQuality:BitmapScalingMode.HighQuality);
    if(vertical)visual.LayoutTransform=new RotateTransform(-90);
    visual.Opacity=fx.Icons/100.0;visual.RenderTransformOrigin=new Point(.5,reverse?1:0);
@@ -233,8 +235,18 @@ partial class Dock:Window {
   Skin();panel.Padding=new Thickness(10,classic?0:6,10,classic?0:6);unit=size;row.Children.Clear();foreach(var i in cfg.Items)Tile(i,size);if(!classic||cfg.Items.Count==0)Tile(null,size);MinTiles(size);Mark();
   row.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));
   wide=row.DesiredSize.Width+26>limit;
-  if(!wide&&panel.Child==view){view.Content=null;panel.Child=row;}
-  if(wide&&panel.Child==row){panel.Child=view;view.Content=row;}
+  scrollAnchor.BeginAnimation(TranslateTransform.XProperty,null);
+  scrollAnchor.X=0;
+  if(!wide&&panel.Child==view){
+   overflowRow.Children.Remove(row);panel.Child=row;
+  }
+  if(wide){
+   if(panel.Child==row){panel.Child=view;overflowRow.Children.Add(row);}
+   overflowRow.Width=row.DesiredSize.Width;
+   overflowRow.Height=size+10+Math.Max(0,fx.Max-size);
+   Canvas.SetTop(row,reverse?overflowRow.Height-size-10:0);
+   view.Margin=new Thickness(0,reverse?size+10-overflowRow.Height:0,0,reverse?0:size+10-overflowRow.Height);
+  }
   room=Math.Max(0,width-20-row.DesiredSize.Width-26);
   double extra=Math.Max(16,fx.Max-size+4);
   double space=wide?0:Math.Min(room,Math.Max(0,fx.Max-unit)*(fx.Hover==4?count:fx.Radius*2+1));
@@ -261,7 +273,10 @@ partial class Dock:Window {
  Dock(){
   Title="OrbitDock";WindowStyle=WindowStyle.None;AllowsTransparency=true;Background=Brushes.Transparent;ShowInTaskbar=false;Topmost=true;
   ResizeMode=ResizeMode.NoResize;ShowActivated=false;Width=1;Height=1;UseLayoutRounding=true;
-  view=new ScrollViewer{Content=row,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden};
+  row.RenderTransform=scrollAnchor;
+  overflowRow.Children.Add(row);
+  view=new ScrollViewer{Content=overflowRow,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden};
+  view.ScrollChanged+=(s,e)=>{if(wide&&e.HorizontalChange!=0)Zoom(null);};
   view.PreviewMouseWheel+=(s,e)=>{view.ScrollToHorizontalOffset(view.HorizontalOffset-e.Delta);e.Handled=true;};
   panel=new SkinPanel{Child=view,Padding=new Thickness(10,6,10,6),Background=new LinearGradientBrush(Color.FromArgb(240,42,49,65),Color.FromArgb(245,18,22,31),90),BorderBrush=Paint("#606B88A8"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(17)};
   var surface=new Grid{ClipToBounds=true};surface.Children.Add(panel);Content=surface;panel.MouseRightButtonUp+=(s,e)=>{if(!e.Handled){var m=Menu(null);m.PlacementTarget=panel;m.IsOpen=true;}};InitEffects();InitPlugins();clock.Tick+=(s,e)=>{if(fx.Schedule&&applied!=ThemeAt(DateTime.Now.Hour))Refresh(false);};clock.Start();Closed+=(s,e)=>clock.Stop();

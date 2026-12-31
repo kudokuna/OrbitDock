@@ -96,3 +96,7 @@ An optional separator.ini can specify a second image under [Separator] with Imag
 ## Move a separator
 
 Right-click a tile and choose **Add item → Separator**. Point at the space around the line until it highlights. Hold the left button and drag toward the location you want. The blue edge shows whether the separator will land before or after the target. This also works at the ends of a classic dock and on vertical panels. With icons locked, right-click the line and enable **Allow moving separators** to move dividers independently. Hold Ctrl for a one-time move. Use **Undo layout change** to reverse the last move.
+
+## Zoom on a crowded panel
+
+When the icons exceed your chosen width, scroll with the mouse wheel. Hover over a visible icon to magnify it. The dock keeps your scroll position as the neighboring icons spread out and then return to their original size. Zoom works on all four edges. If a single enlarged icon would exceed the viewport, OrbitDock limits its size to the available space. Choose **No zoom** in the Icons tab to disable this effect.
