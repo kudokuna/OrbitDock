@@ -187,9 +187,22 @@ public class Layout {
  public List<Item> Items=new List<Item>();
 }
 partial class Dock {
- Stack<List<Item>> history=new Stack<List<Item>>();
- void Remember(){history.Push(cfg.Items.Select(x=>x.Copy()).ToList());}
- void Undo(){if(history.Count>0){cfg.Items=history.Pop();Refresh();}}
+ class UndoEntry{
+  public List<Item> items;
+  public bool dividerOnly;
+ }
+ Stack<UndoEntry> history=new Stack<UndoEntry>();
+ bool CanUndo{
+  get{return history.Count>0&&(CanMove||cfg.FreeDividers&&history.Peek().dividerOnly);}
+ }
+ void Remember(bool dividerOnly=false){
+  history.Push(new UndoEntry{items=cfg.Items.Select(x=>x.Copy()).ToList(),dividerOnly=dividerOnly});
+ }
+ void Undo(){
+  if(!CanUndo)return;
+  cfg.Items=history.Pop().items;
+  Refresh();
+ }
  void Profile(string name){
   if(string.IsNullOrWhiteSpace(name))return;
   cfg.Layouts.Add(new Layout{Name=name.Trim(),Items=cfg.Items.Select(x=>x.Copy()).ToList()});Save();
@@ -197,7 +210,7 @@ partial class Dock {
  void Restore(Layout p){Remember();cfg.Items=p.Items.Select(x=>x.Copy()).ToList();Refresh();}
  void Tools(ContextMenu menu){
   menu.Items.Add(ActionItem(L.T("Найти на панели…"),Search));
-  var undo=ActionItem(L.T("Отменить изменение"),Undo);undo.IsEnabled=history.Count>0&&!cfg.Locked;menu.Items.Add(undo);
+  var undo=ActionItem(L.T("Отменить изменение"),Undo);undo.IsEnabled=CanUndo;menu.Items.Add(undo);
   var layouts=new MenuItem{Header=L.T("Профили ярлыков")};
   layouts.Items.Add(ActionItem(L.T("Сохранить текущий набор…"),()=>{
    var d=new Window{Title=L.T("Новый профиль"),Width=380,Height=170,Owner=this,WindowStartupLocation=WindowStartupLocation.CenterScreen,Topmost=true};

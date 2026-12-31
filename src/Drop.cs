@@ -96,7 +96,7 @@ partial class Dock{
   if(from<slot)slot--;
   slot=Math.Max(0,Math.Min(slot,cfg.Items.Count-1));
   if(from==slot)return;
-  Remember();
+  Remember(cfg.Items[from].Sep);
   var x=cfg.Items[from];cfg.Items.RemoveAt(from);cfg.Items.Insert(slot,x);
   Refresh();
  }

@@ -163,7 +163,10 @@ partial class Dock:Window {
    var item=ActionItem((screen.Primary?L.T("Основной  "):"")+screen.DeviceName,()=>{cfg.ScreenName=screen.DeviceName;Refresh();});
    item.IsChecked=screen==Current()||screen.DeviceName==Current().DeviceName;screens.Items.Add(item);
   }
-  m.Items.Add(screens);m.Items.Add(new Separator());m.Items.Add(ActionItem(L.T("Закрыть OrbitDock"),Close));return m;
+  m.Items.Add(screens);
+  var hide=ActionItem(L.T("Автоматически скрывать панель"),()=>{cfg.Fx.AutoHide=!cfg.Fx.AutoHide;Refresh();});
+  hide.IsChecked=cfg.Fx.AutoHide;m.Items.Add(hide);
+  m.Items.Add(new Separator());m.Items.Add(ActionItem(L.T("Закрыть OrbitDock"),Close));return m;
  }
  Screen Current(){return Screen.AllScreens.FirstOrDefault(x=>x.DeviceName==cfg.ScreenName)??Screen.PrimaryScreen;}
  Point start;

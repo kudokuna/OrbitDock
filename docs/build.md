@@ -75,3 +75,21 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\bridge.ps1
 ```
 
 This builds a small x86 test module in an isolated folder. It checks Unicode filenames and spaces, invalid paths, oversized transfers, edge and placement information, attention and mouse lock requests, the right-click callback and process shutdown. The test uses synthetic file names and reads no dropped file contents.
+
+## Verify the five additional features
+
+Run the desktop checks on an interactive Windows desktop after the smoke test.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\desktop.ps1
+```
+
+| Feature | Verification |
+| --- | --- |
+| Store shortcuts | The smoke test chooses Calculator, checks the cached icon, and cancels a second selection while the UI timer keeps ticking. |
+| Search | The desktop test filters a real search dialog by title, command path and application ID. An unmatched query clears the selection. |
+| Shortcut profiles | The test saves a five-item profile, changes the active list, reloads the profile from disk and restores the saved list. |
+| Undo | The test reverses a profile switch, a pinned app and a separator move. |
+| Day and night scheduling | The test checks both boundaries and an interval crossing midnight. |
+
+The desktop suite also renders the eight built-in themes and checks zoom with scroll overflow at all four edges. It uses a separate profile under the system temporary directory. The icon-library check uses locally installed RocketDock images when available.

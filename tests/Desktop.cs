@@ -114,7 +114,49 @@ partial class Dock {
    if(Directory.Exists(System.IO.Path.Combine(old,"Icons")))Require(File.Exists(destination.Text),"Choose installed icon");
    }
    cfg.Fx.Minimized=true;cfg.Fx.LivePreview=false;
+   var quickHide=Menu(null).Items.OfType<MenuItem>().First(a1=>(string)a1.Header==L.T("Автоматически скрывать панель"));
+   quickHide.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+   Require(Load().Fx.AutoHide&&watch.IsEnabled,"Quick auto-hide on");
+   quickHide.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+   Require(!Load().Fx.AutoHide,"Quick auto-hide off");
+   var initialFx=cfg.Fx.Copy();
+   cfg.Fx.Theme=modern[0];cfg.Fx.Dark=retro[2];cfg.Fx.Schedule=true;cfg.Fx.Day=7;cfg.Fx.Night=21;
+   Require(ThemeAt(6)==retro[2]&&ThemeAt(7)==modern[0]&&ThemeAt(20)==modern[0]&&ThemeAt(21)==retro[2],"Day and night theme boundaries");
+   cfg.Fx.Day=22;cfg.Fx.Night=6;
+   Require(ThemeAt(2)==modern[0]&&ThemeAt(6)==retro[2]&&ThemeAt(22)==modern[0],"Overnight day interval");
+   cfg.Fx=initialFx;
    var prior=cfg.Items.ToList();
+   Profile("Shortcuts");
+   var profile=Load().Layouts.Single(x=>x.Name=="Shortcuts");
+   var storeTile=new Item{Name="Test package",AppId="Sample_123!Demo"};
+   Add(storeTile,1);
+   var findTimer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(90)};
+   int attemptsToFind=0;
+   findTimer.Tick+=(s,e)=>{
+    var dialog=OwnedWindows.OfType<Window>().FirstOrDefault(x=>x.Title==L.T("Поиск по панели"));
+    if(dialog==null){
+     if(++attemptsToFind>12){findTimer.Stop();Require(false,"Search window");foreach(Window w in OwnedWindows.Cast<Window>().ToArray())w.Close();}
+     return;
+    }
+    findTimer.Stop();
+    var pane=(DockPanel)dialog.Content;
+    var query=(TextBox)pane.Children[0];var results=(ListBox)pane.Children[1];
+    query.Text="sample_123!";
+    Require(results.Items.Count==1&&((ListBoxItem)results.SelectedItem).Tag==storeTile,"Search packaged app ID");
+    query.Text="test PACK";
+    Require(results.Items.Count==1,"Search mixed-case label");
+    query.Text="ms-settings:";
+    Require(results.Items.Count==1,"Search launch target");
+    query.Text="this query has no results";
+    Require(results.Items.Count==0,"Clear stale search selection");
+    dialog.Close();
+   };
+   findTimer.Start();Search();
+   Restore(profile);
+   Require(Load().Items.Count==5&&cfg.Items.All(x=>x!=storeTile),"Restore saved shortcuts");
+   Undo();Require(Load().Items[1].AppId==storeTile.AppId,"Undo profile switch");
+   Undo();Require(Load().Items.Count==5,"Undo pinned app");
+   prior=cfg.Items.ToList();Refresh(false);
    var dividerA=new Item{Sep=true,Name="A"};
    var dividerB=new Item{Sep=true,Name="B"};
    cfg.Items.Insert(1,dividerA);cfg.Items.Insert(2,dividerB);
@@ -134,7 +176,9 @@ partial class Dock {
     Require(Load().Items.Where(x=>x.Sep).Select(x=>x.Name).SequenceEqual(new[]{"A","B"}),"Persist divider order "+edge);
     Require(cfg.Items.Where(x=>!x.Sep).SequenceEqual(prior),"Keep shortcut order "+edge);
    }
-   MovePinned(1,4);Undo();
+   MovePinned(1,4);
+   Require(CanUndo,"Undo a separator without unlocking icons");
+   Undo();
    Require(cfg.Items[1].Sep&&cfg.Items[1].Name=="A","Undo divider move");
    cfg.Locked=false;cfg.FreeDividers=false;cfg.Items=prior;cfg.Fx.Side=0;Refresh();
    var sample=new Window{Width=270,Height=150,Title="OrbitDock test window"};
