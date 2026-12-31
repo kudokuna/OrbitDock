@@ -6,7 +6,7 @@ OrbitDock is an independent x64 Windows application. You can run it without Rock
 
 ## Migration
 
-On first run, the dock reads `HKCU\Software\RocketDock\Icons` when present. It imports names, commands, arguments, working directories, image references, ordering and separators. A missing executable under Program Files (x86) is checked at the equivalent Program Files path. The original registry entries are left intact.
+For an existing profile, use **Shortcut profiles → Import RocketDock Settings.ini** to read a portable profile or **Import from RocketDock** to import the registry again. See [migration steps](guide.md#import-another-rocketdock-layout). On first run, the dock reads `HKCU\Software\RocketDock\Icons` when present. It imports names, commands, arguments, working directories, image references, ordering and separators. A missing executable under Program Files (x86) is checked at the equivalent Program Files path. The original registry entries are left intact.
 
 OrbitDock's portable Settings.ini has its own schema. Do not replace a RocketDock INI with it. Check launch modes and instance preferences after import. OrbitDock imports per-item overrides and the second Recycle Bin image. Plug-in configuration and window behavior may need to be set again.
 

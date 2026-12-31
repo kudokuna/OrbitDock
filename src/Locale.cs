@@ -12,6 +12,12 @@ internal static class L {
   return English&&text!=null&&translations.TryGetValue(text,out value)?value:text;
  }
  static readonly Dictionary<string,string> translations=new Dictionary<string,string>(StringComparer.Ordinal){
+  {"Импорт из RocketDock…","Import from RocketDock…"},
+  {"Импорт из Settings.ini RocketDock…","Import RocketDock Settings.ini…"},
+  {"Слишком большой файл профиля.","The profile is too large."},
+  {"В этом профиле отсутствуют ярлыки RocketDock.","No RocketDock shortcuts were found in this profile."},
+  {"Создать отдельный профиль RocketDock? Ярлыков {0}, разделителей {1}. Проверяйте пути перед запуском.","Save a separate RocketDock profile with {0} shortcuts and {1} separators? Review targets before launching."},
+  {"Профиль сохранён. Выберите его в меню профилей ярлыков.","Saved. Select the new entry under Shortcut profiles."},
   {"Папка тем","Open skins folder"},
   {"Обновить темы","Reload themes"},
   {"Библиотека…","Library…"},

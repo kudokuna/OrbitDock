@@ -48,32 +48,6 @@ partial class Dock:Window {
  int beats;
  static string explorer=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe");
  static string old=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),"RocketDock");
- static Settings Import(){
-  var c=new Settings();
-  using(var k=Registry.CurrentUser.OpenSubKey(@"Software\RocketDock\Icons")){
-   if(k==null)return c;
-   int n; if(!int.TryParse(Convert.ToString(k.GetValue("count","0")),out n)||n<0||n>10000)return c;
-   for(int i=0;i<n;i++){
-    Func<string,string> v=x=>Convert.ToString(k.GetValue(i+"-"+x,""));
-    var it=new Item{Name=v("Title"),Target=v("Command"),Args=v("Arguments"),Dir=v("WorkingDirectory"),Icon=v("FileName").Split('?')[0],Sep=v("IsSeparator")=="1"};
-    it.FullIcon=v("FileName2").Split('?')[0];
-    if(it.FullIcon!=""&&!Path.IsPathRooted(it.FullIcon))it.FullIcon=Path.Combine(old,it.FullIcon);
-    if(string.Equals(it.Target,recycle,StringComparison.OrdinalIgnoreCase))it.Special="bin";
-    it.Actions=v("UseContext")=="1"||it.Special=="bin";
-    it.OpenExisting=v("OpenRunning")=="1";it.ForceNew=v("OpenRunning")=="2";
-    int mode;if(int.TryParse(v("ShowCmd"),out mode)&&mode>=0&&mode<=2)it.WindowMode=mode;
-    if(!it.Sep&&it.Target=="")continue;
-    if(it.Icon!=""&&!Path.IsPathRooted(it.Icon))it.Icon=Path.Combine(old,it.Icon);
-    string pf=Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)+@"\";
-    if(it.Target.StartsWith(pf)&&!File.Exists(it.Target)){
-     var alt=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),it.Target.Substring(pf.Length));
-     if(File.Exists(alt)){it.Target=alt;it.Dir=Path.GetDirectoryName(alt);it.Icon=alt;}
-    }
-    c.Items.Add(it);
-   }
-  }
-  return c;
- }
  static Brush Paint(string color){return (Brush)new BrushConverter().ConvertFromString(color);}
  ImageSource IconFor(Item i){
   string key=i.Icon+"|"+i.Target;

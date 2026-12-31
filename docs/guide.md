@@ -104,3 +104,9 @@ When the icons exceed your chosen width, scroll with the mouse wheel. Hover over
 ## Pass files to a docklet
 
 Drag files over the center of a trusted docklet. If the module accepts files, choose **Send files to docklet** to pass the names to that module. The module determines how it handles the files. Hold Shift to pin shortcuts instead. The bridge limits the file list to 64 KiB in UTF-16, including terminators. A busy helper accepts one batch at a time.
+
+## Import another RocketDock layout
+
+Open the right-click menu and expand **Shortcut profiles**. Choose **Import from RocketDock** to read the current Windows account, or **Import RocketDock Settings.ini** for a portable installation. Check the shortcut and separator counts before confirming. OrbitDock saves a separate named layout. Open **Shortcut profiles** again, select the new entry and choose **Load** to use it. Choose **Undo layout change** to go back.
+
+The importer reads the Icons section. It accepts Unicode, UTF-8, and text in the Windows system code page. It preserves launch arguments, window mode, per-item activation, folder paths, separators and both Recycle Bin images. Relative image paths use the directory containing the selected INI. Review shortcut targets and arguments before launching imported files. Third-party native modules require approval in the docklet menu. Keep the old folder available for linked images.

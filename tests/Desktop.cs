@@ -119,6 +119,18 @@ partial class Dock {
    Require(Load().Fx.AutoHide&&watch.IsEnabled,"Quick auto-hide on");
    quickHide.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
    Require(!Load().Fx.AutoHide,"Quick auto-hide off");
+   string legacyPath=Path.Combine(home,"Legacy.ini");
+   string data="[RocketDock]\nVersion=1.3.5\n[Icons]\ncount=4\n0-Title=Тест\n0-Command=.\\Apps\\example.exe\n0-Arguments=/value=a=b\n0-FileName=Icons\\legacy.png\n0-ShowCmd=2\n0-OpenRunning=1\n1-IsSeparator=1\n2-DockletFile=Docklets\\Probe\\Probe.dll\n3-Command="+recycle+"\n3-FileName2=Icons\\full.png";
+   foreach(var charset in new[]{System.Text.Encoding.Unicode,System.Text.Encoding.UTF8,System.Text.Encoding.BigEndianUnicode}){
+    File.WriteAllText(legacyPath,data,charset);var imported=LegacyIni(legacyPath).Items;
+    Require(imported.Count==4&&imported[0].Name=="Тест"&&imported[0].Args=="/value=a=b"&&imported[0].WindowMode==2&&imported[0].OpenExisting&&imported[0].Target==Path.Combine(home,"Apps","example.exe"),"Import "+charset.WebName);
+    Require(imported[1].Sep&&imported[2].Special=="plugin"&&imported[3].Special=="bin"&&Path.IsPathRooted(imported[3].FullIcon),"Import states "+charset.WebName);
+   }
+   Require(!sessions.Any()&&cfg.Items.Count==5,"Read-only import preview");
+   File.WriteAllText(legacyPath,"[OrbitDock]\nItems=40\nFormat=1");
+   Require(LegacyIni(legacyPath).Items.Count==0,"Reject an OrbitDock INI as a RocketDock profile");
+   File.WriteAllText(legacyPath,"[Icons]\ncount=999999999\n0-Command=bad");
+   Require(LegacyIni(legacyPath).Items.Count==0,"Bound malformed profile counts");
    var initialFx=cfg.Fx.Copy();
    cfg.Fx.Theme=modern[0];cfg.Fx.Dark=retro[2];cfg.Fx.Schedule=true;cfg.Fx.Day=7;cfg.Fx.Night=21;
    Require(ThemeAt(6)==retro[2]&&ThemeAt(7)==modern[0]&&ThemeAt(20)==modern[0]&&ThemeAt(21)==retro[2],"Day and night theme boundaries");

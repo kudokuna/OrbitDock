@@ -212,6 +212,9 @@ partial class Dock {
   menu.Items.Add(ActionItem(L.T("Найти на панели…"),Search));
   var undo=ActionItem(L.T("Отменить изменение"),Undo);undo.IsEnabled=CanUndo;menu.Items.Add(undo);
   var layouts=new MenuItem{Header=L.T("Профили ярлыков")};
+  layouts.Items.Add(ActionItem(L.T("Импорт из RocketDock…"),()=>ImportShortcuts(false)));
+  layouts.Items.Add(ActionItem(L.T("Импорт из Settings.ini RocketDock…"),()=>ImportShortcuts(true)));
+  layouts.Items.Add(new Separator());
   layouts.Items.Add(ActionItem(L.T("Сохранить текущий набор…"),()=>{
    var d=new Window{Title=L.T("Новый профиль"),Width=380,Height=170,Owner=this,WindowStartupLocation=WindowStartupLocation.CenterScreen,Topmost=true};
    var p=new StackPanel{Margin=new Thickness(18)};d.Content=p;
