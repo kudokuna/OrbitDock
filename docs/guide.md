@@ -124,3 +124,9 @@ Right-click a pinned Windows shortcut and choose **Icon properties**. In the ins
 When the running-window scan is active, right-click a pinned program and expand **Open windows**. Select a title to restore or close just that window. Windows can ask you to save work before closing it. **Windows properties** opens the native property sheet. **Open target location** reveals the file pointed to by a local shortcut.
 
 To pin a shortcut to a folder, drag it onto the plus sign. Dropping a file on that shortcut lets you copy it to the destination. For a link to a program, choose **Open with** to pass files to the application.
+
+## Blank icons and default images
+
+Choose **Add item → Blank icon** to reserve a position. Click the tile to enter a file, folder or web address. Leave the original placeholder title to use the file name or website host automatically.
+
+In **Icon properties**, preview the selected image and use **Default icon** to restore the default artwork. Each Recycle Bin state has its own preview and reset button. Save to apply your changes or press Escape to discard them.

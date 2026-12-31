@@ -287,12 +287,13 @@ partial class Dock {
   try{return System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(ic.handle,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());}finally{DestroyIcon(ic.handle);}
  }
  string Symbol(Item i){
-  switch(i.Special){case "settings":return "⚙";case "quit":return "⏻";case "search":return "⌕";case "bin":return "♻";}
+  switch(i.Special){case "empty":return "□";case "settings":return "⚙";case "quit":return "⏻";case "search":return "⌕";case "bin":return "♻";}
   return (i.Name+"?").Substring(0,1);
  }
  void MoreItems(MenuItem add,int at){
   add.Items.Add(ActionItem(L.T("Папка…"),()=>{using(var d=new System.Windows.Forms.FolderBrowserDialog()){if(d.ShowDialog()==System.Windows.Forms.DialogResult.OK)AddFile(d.SelectedPath,at);}}));
   add.Items.Add(ActionItem(L.T("Новый ярлык…"),()=>Edit(null,at)));
+  add.Items.Add(ActionItem(L.T("Пустой значок"),()=>Add(new Item{Special="empty",Name=L.T("Пустой значок")},at)));
   add.Items.Add(ActionItem(L.T("Корзина"),()=>Add(new Item{Name=L.T("Корзина"),Special="bin",Target="::{645FF040-5081-101B-9F08-00AA002F954E}",Icon=Path.Combine(old,"Icons","Recycle Bin.png")},at)));
   add.Items.Add(ActionItem(L.T("Настройки панели"),()=>Add(new Item{Name=L.T("Настройки"),Special="settings"},at)));
   add.Items.Add(ActionItem(L.T("Поиск по панели"),()=>Add(new Item{Name=L.T("Поиск"),Special="search"},at)));
@@ -313,6 +314,42 @@ partial class Dock {
   }
   line.Children.Add(text);return text;
  }
+ static string DefaultName(string target){
+  if(string.IsNullOrWhiteSpace(target))return L.T("Пустой значок");
+  Uri address;
+  if(Uri.TryCreate(target,UriKind.Absolute,out address)&&(address.Scheme=="https"||address.Scheme=="http"))return address.Host;
+  try{
+   string leaf=Path.GetFileNameWithoutExtension(target);
+   return string.IsNullOrWhiteSpace(leaf)?target:leaf;
+  }catch(ArgumentException){return target;}
+ }
+ void IconPreview(StackPanel panel,Item item,TextBox field,TextBox target,bool filled){
+  var row=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,6,0,0)};
+  var preview=new Image{Width=48,Height=48};
+  var symbol=new TextBlock{Width=48,FontSize=32,Foreground=Brushes.White,TextAlignment=TextAlignment.Center};
+  Action update=()=>{
+   var draft=item.Copy();
+   draft.Icon=field.Text.Trim();
+   if(target!=null)draft.Target=target.Text.Trim().Trim('"');
+   if(filled){
+    draft.FullIcon=draft.Icon;
+    preview.Source=BinImage(draft,true);
+   }else preview.Source=IconFor(draft);
+   symbol.Text=Symbol(draft);
+   symbol.Visibility=preview.Source==null?Visibility.Visible:Visibility.Collapsed;
+   preview.Visibility=preview.Source==null?Visibility.Collapsed:Visibility.Visible;
+  };
+  row.Children.Add(preview);
+  row.Children.Add(symbol);
+  row.Children.Add(Btn(L.T("Стандартный значок"),()=>{
+   field.Text=item.AppId==""?"":Path.Combine(home,item.AppId,"icon.png");
+   update();
+  }));
+  panel.Children.Insert(panel.Children.IndexOf(field.Parent as DockPanel)+1,row);
+  field.TextChanged+=(s,e)=>update();
+  if(target!=null)target.LostFocus+=(s,e)=>update();
+  update();
+ }
  void Edit(Item original,int at){
   draftFolders=cfg.IconFolders;
   var x=original==null?new Item():original.Copy();
@@ -322,18 +359,24 @@ partial class Dock {
   var icon=Field(p,x.Special=="bin"?L.T("Пустая корзина"):L.T("Значок"),x.Icon,"image");
   var alt=x.Special=="bin"?Field(p,L.T("Полная корзина"),x.FullIcon,"image"):null;
   var acts=new CheckBox{Content=L.T("Дополнительные действия в меню"),IsChecked=x.Actions,Foreground=Brushes.White,Margin=new Thickness(0,12,0,0)};p.Children.Add(acts);
-  bool normal=x.AppId==""&&x.Special=="";
-  var target=Field(p,L.T("Объект"),x.AppId!=""?x.AppId:x.Special!=""?x.Special:x.Target,normal?"file":"");target.IsReadOnly=!normal;
+  bool blank=x.Special=="empty";
+  bool normal=x.AppId==""&&(x.Special==""||blank);
+  var target=Field(p,L.T("Объект"),normal?x.Target:x.AppId!=""?x.AppId:x.Special,normal?"file":"");target.IsReadOnly=!normal;
   var dir=Field(p,L.T("Рабочая папка"),x.Dir,"dir");var args=Field(p,L.T("Аргументы"),x.Args,"");
+  IconPreview(p,x,icon,normal?target:null,false);
+  if(alt!=null)IconPreview(p,x,alt,null,true);
   dir.IsEnabled=args.IsEnabled=normal;
   var mode=new ComboBox{ItemsSource=new[]{L.T("Обычное окно"),L.T("Свернуть"),L.T("Развернуть")},SelectedIndex=x.WindowMode,Margin=new Thickness(0,12,0,12),Padding=new Thickness(5),IsEnabled=normal};
   p.Children.Add(mode);
   var existing=new ComboBox{ItemsSource=new[]{L.T("Открытие окна по общим настройкам"),L.T("Всегда активировать запущенное окно"),L.T("Всегда запускать новый экземпляр")},SelectedIndex=x.OpenExisting?1:x.ForceNew?2:0,Padding=new Thickness(5),Margin=new Thickness(0,0,0,12)};p.Children.Add(existing);
   var ok=Btn(L.T("Сохранить"),()=>{
    x.Actions=acts.IsChecked==true;if(alt!=null)x.FullIcon=alt.Text.Trim();x.OpenExisting=existing.SelectedIndex==1;x.ForceNew=existing.SelectedIndex==2;
-   if(normal&&string.IsNullOrWhiteSpace(target.Text)){target.Focus();return;}
+   if(normal&&!blank&&string.IsNullOrWhiteSpace(target.Text)){target.Focus();return;}
+   if(blank&&!string.IsNullOrWhiteSpace(target.Text))x.Special="";
    if(normal){x.Target=target.Text.Trim().Trim('"');x.Dir=dir.Text.Trim();x.Args=args.Text;x.WindowMode=mode.SelectedIndex;}
-   x.Name=string.IsNullOrWhiteSpace(name.Text)?Path.GetFileNameWithoutExtension(target.Text):name.Text.Trim();x.Icon=icon.Text.Trim();
+   var label=name.Text.Trim();
+   if(label==""||blank&&x.Special==""&&label==original.Name)label=DefaultName(x.Target);
+   x.Name=label;x.Icon=icon.Text.Trim();
    cfg.IconFolders=draftFolders;
    if(original==null)Add(x,at);else{Remember();cfg.Items[cfg.Items.IndexOf(original)]=x;cache.Clear();Refresh();}
    w.Close();

@@ -167,6 +167,8 @@ internal static class L {
   {"Поиск по панели","Search dock"},
   {"Папка…","Folder…"},
   {"Новый ярлык…","New shortcut…"},
+  {"Пустой значок","Blank icon"},
+  {"Стандартный значок","Default icon"},
   {"Настройки","Settings"},
   {"Выход","Quit"},
   {"Значки|*.png;*.ico;*.exe;*.lnk;*.jpg;*.bmp;*.jpeg;*.gif;*.tiff","Icons|*.png;*.ico;*.exe;*.lnk;*.jpg;*.bmp;*.jpeg;*.gif;*.tiff"},

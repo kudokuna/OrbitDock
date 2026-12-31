@@ -22,7 +22,8 @@ partial class Dock{
    if(count>=0&&full!=(count>0)&&!dragging&&menus==0&&IsLoaded){full=count>0;Refresh(false);}
   }finally{reading=false;}
  }
- ImageSource ItemImage(Item i){
+ ImageSource ItemImage(Item i){return BinImage(i,full);}
+ ImageSource BinImage(Item i,bool full){
   if(i.Special!="bin"||!full)return IconFor(i);
   var tmp=i.Copy();tmp.Icon=i.FullIcon!=""?i.FullIcon:Path.Combine(old,"Icons","Recycle Bin (full).png");
   return File.Exists(tmp.Icon)?IconFor(tmp):StockIcon(32)??IconFor(i);

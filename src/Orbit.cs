@@ -77,6 +77,7 @@ partial class Dock:Window {
  void Run(Item i){
   try{
    if(i.Special=="plugin"){SendToPlugin(i,0);return;}
+   if(i.Special=="empty"){if(CanMove&&cfg.Items.Contains(i))Edit(i,cfg.Items.IndexOf(i));return;}
    if(i.Special=="settings"){Options();return;}if(i.Special=="quit"){Close();return;}
    if(i.Special=="search"){Search();return;}
    if(!i.ForceNew&&(fx.Activate||i.OpenExisting)&&Existing(i))return;
