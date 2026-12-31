@@ -142,8 +142,19 @@ partial class Dock {
     if(DwmQueryThumbnailSourceSize(m.thumb,out m.size)!=0||m.size.height<=0||m.size.width<=0){DwmUnregisterThumbnail(m.thumb);m.thumb=IntPtr.Zero;}
     else draw.Start();
    }
-   if(entering.Remove(h)&&!fx.NoMinAnimation)b.BeginAnimation(OpacityProperty,new DoubleAnimation(0,1,TimeSpan.FromMilliseconds(240)){FillBehavior=FillBehavior.Stop});
+   if(entering.Remove(h))AnimateMinimize(b,size);
   }
+ }
+ void AnimateMinimize(Border tile,double size){
+  if(fx.NoMinAnimation)return;
+  // The row rotates with the edge. Move along its local Y axis so that the
+  // icon and the DWM destination approach the panel from the workspace.
+  var duration=TimeSpan.FromMilliseconds(240);
+  var slideIn=new DoubleAnimation((side==0||side==2?1:-1)*size*.65,0,duration){
+   EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop
+  };
+  tile.RenderTransform.BeginAnimation(TranslateTransform.YProperty,slideIn);
+  tile.BeginAnimation(OpacityProperty,new DoubleAnimation(0,1,duration){FillBehavior=FillBehavior.Stop});
  }
  IntPtr movingWindow;
  void MoveMini(IntPtr h,Border target){

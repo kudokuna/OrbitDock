@@ -74,7 +74,7 @@ The Recycle Bin has separate selectors for its empty and full states. On a porta
 
 ## Minimized windows
 
-Enable **General → Show minimized windows on the dock** and **Show window thumbnails**. Drag a thumbnail between shortcuts to change its position. Click to restore the window. The context menu offers Restore and Close window. Closing requests a normal close so the program can prompt about unsaved changes. Dragging a thumbnail off the dock leaves the window open. Hold Ctrl as you minimize to skip the dock once. Ctrl+Alt+Shift toggles a persistent exclusion. Clear exclusions on the General page to restore eligibility.
+Enable **General → Show minimized windows on the dock** and **Show window thumbnails**. A new tile slides in from the desktop and fades into place over 240 ms. Enable **Disable minimize animation** to display it immediately. Drag a thumbnail between shortcuts to change its position. Click to restore the window. The context menu offers Restore and Close window. Closing requests a normal close so the program can prompt about unsaved changes. Dragging a thumbnail off the dock leaves the window open. Hold Ctrl as you minimize to skip the dock once. Ctrl+Alt+Shift toggles a persistent exclusion. Clear exclusions on the General page to restore eligibility.
 
 ## Add a local skin
 

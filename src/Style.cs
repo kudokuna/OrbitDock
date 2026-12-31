@@ -11,6 +11,7 @@ using System.Windows.Input;
 
 class SkinPanel:Border {
  public BitmapSource[] parts;
+ public bool flipBackground;
  public int L,R,T,B,ol,oright,ot,ob;
  public double alpha=1;
  public int vintage;
@@ -92,10 +93,12 @@ class SkinPanel:Border {
   else if(parts==null)base.OnRender(dc);
   else{
    double w=ActualWidth,h=ActualHeight;
+   if(flipBackground)dc.PushTransform(new MatrixTransform(1,0,0,-1,0,h));
    double[] x={-ol,Math.Min(w/2,L-ol),Math.Max(w/2,w-R+oright),w+oright},y={-ot,Math.Min(h/2,T-ot),Math.Max(h/2,h-B+ob),h+ob};
    for(int i=0;i<9;i++){
     int a=i%3,b=i/3;if(parts[i]!=null)dc.DrawImage(parts[i],new Rect(x[a],y[b],x[a+1]-x[a],y[b+1]-y[b]));
    }
+   if(flipBackground)dc.Pop();
   }
   dc.Pop();
  }
@@ -142,6 +145,8 @@ partial class Dock {
   return fx.Schedule&&(fx.Day<fx.Night?hour<fx.Day||hour>=fx.Night:hour>=fx.Night&&hour<fx.Day)?fx.Dark:fx.Theme;
  }
  void Skin(){
+  // The panel rotates clockwise on vertical edges. Local +Y then points left.
+  panel.flipBackground=side==0||side==2;
   panel.alpha=fx.Glass/100.0;panel.InvalidateVisual();
   string name=ThemeAt(DateTime.Now.Hour);
   if(name==applied)return;

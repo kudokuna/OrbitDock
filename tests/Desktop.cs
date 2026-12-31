@@ -110,6 +110,13 @@ partial class Dock {
    cfg.Fx.Hover=2;cfg.Fx.Radius=2;cfg.Fx.Max=94;cfg.Size=30;
    cfg.Fx.Theme="RocketDock · CrystalXP.net";cfg.Fx.Glass=100;Refresh(false);await Task.Delay(140);
    view.ScrollToLeftEnd();await Task.Delay(65);
+   Require(panel.flipBackground,"Top edge reflects imported background");
+   Sample(this,"top-skin");
+   for(int edgeIndex=1;edgeIndex<4;edgeIndex++){
+    cfg.Fx.Side=edgeIndex;Refresh(false);await Task.Delay(110);
+    Require(panel.flipBackground==(edgeIndex==2),"Keep skin facing the desktop on edge "+edgeIndex);
+   }
+   cfg.Fx.Side=0;Refresh(false);await Task.Delay(130);
    var selectedIcon=(Border)row.Children[4];
    Zoom(selectedIcon);await Task.Delay(280);Sample(this,"classic-overflow");
    Require(Math.Abs(selectedIcon.ActualWidth-gap-94)<1,"Classic zoom with scroll");
@@ -367,12 +374,22 @@ partial class Dock {
    var openMenu=actions.First(t=>t.Header.ToString().StartsWith(L.T("Открытые окна")+" ("));
    var submenu=(MenuItem)openMenu.Items[0];
    Require(((TextBlock)submenu.Header).Text==fixture.title,"Show the selected window title");
+   cfg.Fx.Minimized=true;cfg.Fx.LivePreview=true;cfg.Fx.NoMinAnimation=false;
    sample.WindowState=WindowState.Minimized;await Task.Delay(200);
+   fixture.minimized=true;TrackWindows(new List<AppWindow>{fixture});
+   UpdateLayout();PaintMini();
+   var liveTile=mini.Single().tile;
+   Require(liveTile.HasAnimatedProperties&&liveTile.RenderTransform.HasAnimatedProperties,"Start minimize motion on real window");
+   await Task.Delay(340);PaintMini();
+   Require(liveTile.Opacity==1&&((TranslateTransform)liveTile.RenderTransform).Y==0,"Finish minimize motion at tile center");
+   Require(mini[0].thumb!=IntPtr.Zero&&mini[0].alpha>0,"Render real minimized window through DWM");
    Run(runningItem);await Task.Delay(300);
    Require(sample.WindowState==WindowState.Normal&&sample.IsVisible,"Activate minimized .lnk without spawning a second instance");
    runningItem.Actions=false;
    Require(!Menu(runningItem).Items.OfType<MenuItem>().Any(m1=>m1.Header.ToString().StartsWith(L.T("Открытые окна")+" (")),"Respect shortcut menu override");
    ((MenuItem)submenu.Items[1]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));await Task.Delay(180);
+   TrackWindows(new List<AppWindow>());
+   cfg.Fx.LivePreview=false;cfg.Fx.NoMinAnimation=true;
    windows.Remove(fixture);
    Require(!sample.IsVisible&&IsLoaded,"Close only selected sample window");
    var a=new AppWindow{h=new IntPtr(501),path="First",title="A",app="",minimized=true};
@@ -382,6 +399,7 @@ partial class Dock {
    Require(mini.Count==1&&mini[0].window.h==b.h,"Ctrl skips one minimize");
    a.minimized=false;TrackWindows(list);a.minimized=true;TrackWindows(list);
    Require(mini.Count==2,"Next minimize restores eligibility");
+   Require(mini.All(t=>!t.tile.HasAnimatedProperties&&!t.tile.RenderTransform.HasAnimatedProperties),"Disable minimize opacity and movement");
    MoveMini(a.h,mini[0].tile);Require(mini[0].window.h==a.h,"Reorder window tiles");
    var chord=ModifierKeys.Control|ModifierKeys.Shift|ModifierKeys.Alt;
    presses[a.h]=chord;TrackWindows(list);
