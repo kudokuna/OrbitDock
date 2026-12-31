@@ -62,6 +62,16 @@ This creates an x86 Bridge.exe next to OrbitDock.exe. Run the packaging script a
 
 Open **Add item → Доклеты → RocketClock** to add the clock when installed. Each instance has its own process, memory-mapped frame and settings file. Removing the tile closes its helper. An unresponsive module does not have to return from its callback before the dock can handle input.
 
-A separate process is not a security sandbox. A module runs as the current user. Load only trusted DLLs. Other modules require confirmation and may need a manual restart from their context menu after relaunch. File drops, positioning requests and configuration dialogs vary across legacy modules. Only RocketClock has been exercised end to end.
+A separate process is not a security sandbox. A module runs as the current user. Load only trusted DLLs. Other modules require confirmation and may need a manual restart from their context menu after relaunch. RocketClock has been exercised end to end. The included test module also checks file drops, geometry and interaction callbacks. Other modules may require additional support.
 
 The bridge tracks each tile’s screen bounds, dock edge, alignment and visibility. Use **Docklet menu** to invoke a module’s right-click handler. OrbitDock keeps its panel commands in the same context menu. Legacy modules can request attention or suspend magnification while they show a dialog.
+
+### Verify bridge callbacks
+
+Build the optional bridge, then run the following command in the checkout root.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\bridge.ps1 -Zig C:\Tools\zig\zig.exe
+```
+
+This builds a small x86 test module in an isolated folder. It checks Unicode filenames and spaces, invalid paths, oversized transfers, edge and placement information, attention and mouse lock requests, the right-click callback and process shutdown. The test uses synthetic file names and reads no dropped file contents.

@@ -19,19 +19,19 @@ partial class Dock {
   public WriteableBitmap frame=new WriteableBitmap(128,128,96,96,PixelFormats.Pbgra32,null);
   public Process child;
   MemoryMappedFile map;
-  MemoryMappedViewAccessor view;
+  internal MemoryMappedViewAccessor view;
   public int seq;
   int pulse;
   byte[] buffer=new byte[65536],name=new byte[256];
   public string label="";
   public Border tile;
   public string error;
-  public void Start(string relative,string config,int edge){
+  public void Start(string relative,string config,int edge,string root){
    try{
     string key="OrbitDock-"+Guid.NewGuid().ToString("N");
-    map=MemoryMappedFile.CreateNew(key,66000);view=map.CreateViewAccessor();
+    map=MemoryMappedFile.CreateNew(key,131384);view=map.CreateViewAccessor();
     string args=Process.GetCurrentProcess().Id+" "+key+" \""+relative+"\" \""+config+"\" \""+(relative.EndsWith(@"\RocketClock.dll",StringComparison.OrdinalIgnoreCase)?@"Icons\Clock.png":"")+"\" "+edge;
-    child=Process.Start(new ProcessStartInfo(hostExe,args){WorkingDirectory=old,UseShellExecute=false,CreateNoWindow=true});
+    child=Process.Start(new ProcessStartInfo(hostExe,args){WorkingDirectory=root,UseShellExecute=false,CreateNoWindow=true});
    }catch(Exception e){error=e.Message;}
   }
   public bool Locked{get{return view!=null&&error==null&&view.ReadInt32(65804)!=0;}}
@@ -51,10 +51,26 @@ partial class Dock {
    System.Threading.Thread.MemoryBarrier();
    view.Write(65808,v+2);
   }
+  public bool AcceptFiles{
+   get{return view!=null&&error==null&&view.ReadInt32(65840)==1&&view.ReadInt32(65844)==0;}
+  }
+  public bool Deliver(string[] paths){
+   if(!AcceptFiles||paths.Length==0||paths.Any(p=>string.IsNullOrWhiteSpace(p)||p.Contains("\0")||!Path.IsPathRooted(p)))return false;
+   var bytes=Encoding.Unicode.GetBytes(string.Join("\0",paths)+"\0\0");
+   if(bytes.Length>65536)return false;
+   view.WriteArray(65848,bytes,0,bytes.Length);
+   System.Threading.Thread.MemoryBarrier();
+   view.Write(65844,bytes.Length);
+   if(Notify(0x802a,0))return true;
+   view.Write(65844,0);return false;
+  }
+  bool Notify(int message,int command){
+   if(view==null||child==null||child.HasExited)return false;
+   int owner;var h=new IntPtr(view.ReadInt32(4));
+   return h!=IntPtr.Zero&&GetWindowThreadProcessId(h,out owner)!=0&&owner==child.Id&&PostMessage(h,message,command,0);
+  }
   public void Send(int command){
-   if(view==null||child==null||child.HasExited)return;
-   var h=new IntPtr(view.ReadInt32(4));int owner;
-   if(h!=IntPtr.Zero&&GetWindowThreadProcessId(h,out owner)!=0&&owner==child.Id)PostMessage(h,command<0?16:0x8029,Math.Max(0,command),0);
+   Notify(command<0?16:0x8029,Math.Max(0,command));
   }
   public void Read(Dock dock){
    if(error==null&&child!=null&&child.HasExited)error=L.T("Доклет остановлен. Перезапустите его через меню.");
@@ -109,6 +125,15 @@ partial class Dock {
    allowed.Add(i.Module);StopPlugin(i);Refresh(false);
   }));
  }
+ bool PluginAccepts(Item i){
+  Plugin plugin;
+  return i!=null&&i.Special=="plugin"&&sessions.TryGetValue(i,out plugin)&&plugin.AcceptFiles;
+ }
+ void SendFiles(Item item,string[] files){
+  Plugin plugin;
+  if(!sessions.TryGetValue(item,out plugin)||!plugin.Deliver(files))
+   MessageBox.Show(L.T("Доклет недоступен или список файлов слишком длинный."),"OrbitDock");
+ }
  bool PluginLocked(Border tile){
   if(tile==null)return false;
   var item=tile.Tag as Item;Plugin plugin;
@@ -121,7 +146,7 @@ partial class Dock {
   if(!sessions.TryGetValue(i,out p)){
    if(!allowed.Contains(i.Module)||!LocalModules().Contains(i.Module,StringComparer.OrdinalIgnoreCase))return null;
    Guid guid;if(!Guid.TryParseExact(i.Key,"N",out guid))i.Key=Guid.NewGuid().ToString("N");
-   sessions.Add(i,p=new Plugin());p.Start(i.Module,Path.Combine(home,i.Key+".ini"),new[]{1,3,0,2}[side]);
+   sessions.Add(i,p=new Plugin());p.Start(i.Module,Path.Combine(home,i.Key+".ini"),new[]{1,3,0,2}[side],old);
    frames.Start();
   }
   p.tile=tile;return p.frame;

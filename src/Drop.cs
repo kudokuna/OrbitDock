@@ -54,7 +54,7 @@ partial class Dock{
   }finally{dragging=false;}
  }
  static bool AppTarget(Item i){return i!=null&&i.Target.EndsWith(".exe",StringComparison.OrdinalIgnoreCase);}
- static bool Handles(Item i){return i!=null&&i.Window==IntPtr.Zero&&!i.Sep&&(i.Special=="bin"||AppTarget(i)||Directory.Exists(i.Target));}
+ bool Handles(Item i){return i!=null&&i.Window==IntPtr.Zero&&!i.Sep&&(i.Special=="bin"||PluginAccepts(i)||AppTarget(i)||Directory.Exists(i.Target));}
  void PinPaths(string[] paths,int index){
   if(!CanMove||paths.Length==0)return;
   Remember();
@@ -129,7 +129,8 @@ partial class Dock{
     var files=e.Data.GetData(DataFormats.FileDrop) as string[];if(files==null)return;
     if(center&&!Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)&&Handles(i)){
      var m=new ContextMenu();
-     m.Items.Add(ActionItem(i.Special=="bin"?L.T("В Корзину…"):AppTarget(i)?L.T("Открыть в «")+i.Name+"»":L.T("Скопировать в «")+i.Name+"»",()=>DropPaths(i,files)));
+     if(i.Special=="plugin")m.Items.Add(ActionItem(L.T("Передать файлы доклету «")+i.Name+"»",()=>SendFiles(i,files)));
+     else m.Items.Add(ActionItem(i.Special=="bin"?L.T("В Корзину…"):AppTarget(i)?L.T("Открыть в «")+i.Name+"»":L.T("Скопировать в «")+i.Name+"»",()=>DropPaths(i,files)));
      if(CanMove)m.Items.Add(ActionItem(L.T("Добавить ярлыки"),()=>PinPaths(files,idx)));
      m.Opened+=(a,z)=>menus++;m.Closed+=(a,z)=>menus--;m.PlacementTarget=b;m.IsOpen=true;
     }else PinPaths(files,idx);

@@ -100,3 +100,7 @@ Right-click a tile and choose **Add item → Separator**. Point at the space aro
 ## Zoom on a crowded panel
 
 When the icons exceed your chosen width, scroll with the mouse wheel. Hover over a visible icon to magnify it. The dock keeps your scroll position as the neighboring icons spread out and then return to their original size. Zoom works on all four edges. If a single enlarged icon would exceed the viewport, OrbitDock limits its size to the available space. Choose **No zoom** in the Icons tab to disable this effect.
+
+## Pass files to a docklet
+
+Drag files over the center of a trusted docklet. If the module accepts files, choose **Send files to docklet** to pass the names to that module. The module determines how it handles the files. Hold Shift to pin shortcuts instead. The bridge limits the file list to 64 KiB in UTF-16, including terminators. A busy helper accepts one batch at a time.

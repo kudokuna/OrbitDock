@@ -6,9 +6,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <commdlg.h>
+#include <shellapi.h>
+#include <shlobj.h>
 using namespace Gdiplus;
 #define API extern "C" __declspec(dllexport)
-struct Shared {volatile LONG seq; DWORD window;char label[256];BYTE pixels[128*128*4];LONG attention,locked,version;RECT rect;LONG side,align,shown;};
+struct Shared {volatile LONG seq; DWORD window;char label[256];BYTE pixels[128*128*4];LONG attention,locked,version;RECT rect;LONG side,align,shown;volatile LONG accepts,dropBytes;WCHAR paths[32768];};
 static Shared *shared;
 static HMODULE mod;
 static void *instance;
@@ -81,9 +83,38 @@ API void WINAPI DockletSetImage(HWND h,Image *img,BOOL own){ReplaceImage(&baseIm
 API void WINAPI DockletSetImageOverlay(HWND h,Image *img,BOOL own){ReplaceImage(&overlay,img,own);}
 #define FN(name,ret,...) ((ret(WINAPI*)(__VA_ARGS__))GetProcAddress(mod,name))
 static void Save(){auto fn=FN("OnSave",void,void*,char*,char*,BOOL);char group[]="Orbit";if(fn&&instance)fn(instance,config,group,FALSE);}
+static BOOL MayDrop(){
+ auto accept=FN("OnAcceptDropFiles",BOOL,void*);
+ return instance&&accept&&GetProcAddress(mod,"OnDropFiles")&&accept(instance);
+}
+static void ReceiveFiles(){
+ LONG length=shared->dropBytes;
+ if(length<4||length>(LONG)sizeof(shared->paths)||length%2||!MayDrop()){
+  InterlockedExchange(&shared->dropBytes,0);
+  return;
+ }
+ // Deliver a private, wide-character DROPFILES list. No pointers cross the process boundary.
+ HGLOBAL memory=GlobalAlloc(GHND,sizeof(DROPFILES)+length);
+ if(!memory){InterlockedExchange(&shared->dropBytes,0);return;}
+ DROPFILES *header=(DROPFILES*)GlobalLock(memory);
+ if(!header){GlobalFree(memory);InterlockedExchange(&shared->dropBytes,0);return;}
+ header->pFiles=sizeof(DROPFILES);
+ header->fWide=TRUE;
+ header->pt.x=(bounds.right-bounds.left)/2;
+ header->pt.y=(bounds.bottom-bounds.top)/2;
+ WCHAR *files=(WCHAR*)(header+1);
+ CopyMemory(files,shared->paths,length);
+ bool complete=files[0]&&files[length/2-1]==0&&files[length/2-2]==0;
+ GlobalUnlock(memory);
+ InterlockedExchange(&shared->dropBytes,0);
+ auto drop=FN("OnDropFiles",void,void*,HDROP);
+ if(drop&&complete)drop(instance,(HDROP)memory);
+ GlobalFree(memory);
+}
 static LRESULT CALLBACK Proc(HWND h,UINT m,WPARAM w,LPARAM l){
  if(m==WM_CLOSE){PostQuitMessage(0);return 0;}
  if(!instance)return DefWindowProcA(h,m,w,l);
+ if(m==WM_APP+42){SyncTile();ReceiveFiles();return 0;}
  if(m==WM_APP+41){
   if(w==1){auto f=FN("OnConfigure",BOOL,void*);if(f)f(instance);Save();}
   else{
@@ -104,6 +135,8 @@ static LRESULT CALLBACK Proc(HWND h,UINT m,WPARAM w,LPARAM l){
 static void CALLBACK Tick(HWND,UINT,UINT_PTR,DWORD){
  if(WaitForSingleObject(parent,0)!=WAIT_TIMEOUT){PostQuitMessage(0);return;}
  SyncTile();Publish();
+ static int poll=0;
+ if(++poll%12==0)InterlockedExchange(&shared->accepts,MayDrop()?1:0);
 }
 int main(int argc,char** argv){
  if(argc!=7)return 1;
@@ -111,7 +144,7 @@ int main(int argc,char** argv){
  parent=OpenProcess(SYNCHRONIZE,FALSE,atoi(argv[1]));
  HANDLE map=OpenFileMappingA(FILE_MAP_WRITE,FALSE,argv[2]);
  if(!parent||!map)return 2;
- shared=(Shared*)MapViewOfFile(map,FILE_MAP_WRITE,0,0,66000);
+ shared=(Shared*)MapViewOfFile(map,FILE_MAP_WRITE,0,0,sizeof(Shared));
  if(!shared)return 3;
  InitializeCriticalSection(&guard);
  GdiplusStartupInput input;ULONG_PTR token;
@@ -133,6 +166,7 @@ int main(int argc,char** argv){
  BOOL restore=GetFileAttributesA(config)!=INVALID_FILE_ATTRIBUTES;
  instance=create(wnd,mod,restore?config:NULL,restore?group:NULL);
  if(!instance)return 9;
+ shared->accepts=MayDrop()?1:0;
  SetTimer(NULL,0,80,Tick);
  MSG msg;while(GetMessageA(&msg,NULL,0,0)>0){TranslateMessage(&msg);DispatchMessageA(&msg);}
  Save();auto destroy=FN("OnDestroy",void,void*,HWND);if(destroy)destroy(instance,wnd);

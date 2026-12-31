@@ -30,6 +30,8 @@ internal static class L {
   {"Непрозрачность тени","Shadow opacity"},
   {"Доклет остановлен. Перезапустите его через меню.","This docklet stopped. Restart it from the menu."},
   {"Доклеты","Docklets"},
+  {"Передать файлы доклету «","Send files to docklet «"},
+  {"Доклет недоступен или список файлов слишком длинный.","The docklet is unavailable or the file list is too long."},
   {"Меню доклета","Docklet menu"},
   {"Запустить ","Run "},
   {" с правами текущего пользователя? Выбирайте только доверенные модули."," as the current user? Only run modules you trust."},
