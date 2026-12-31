@@ -8,7 +8,27 @@ partial class Dock {
    if(!condition)throw new Exception(name);
    Console.WriteLine("PASS "+name);
   }
-  [STAThread]public static int Main(){
+  static void VerifyClock(string root,string dir){
+   const string relative=@"Docklets\RocketClock\RocketClock.dll";
+   Check(File.Exists(Path.Combine(root,relative)),"Installed RocketClock DLL");
+   using(var clock=new Plugin()){
+    clock.Start(relative,Path.Combine(dir,"clock-test.ini"),1,root);
+    Check(clock.error==null&&clock.view!=null,"Start local clock helper");
+    var pixels=new byte[65536];
+    Func<bool> nextFrame=()=>{
+     var version=clock.view.ReadInt32(0);
+     if(version==0||(version&1)!=0)return false;
+     clock.view.ReadArray(264,pixels,0,pixels.Length);
+     return version==clock.view.ReadInt32(0)&&Array.Exists(pixels,b=>b!=0);
+    };
+    Check(SpinWait.SpinUntil(()=>nextFrame(),5000),"Non-empty clock frame");
+    var first=(byte[])pixels.Clone();
+    Check(SpinWait.SpinUntil(()=>nextFrame()&&!System.Linq.Enumerable.SequenceEqual(first,pixels),4500),"Clock advances in shared memory");
+    clock.Send(-1);
+    Check(clock.child.WaitForExit(4000)&&clock.child.ExitCode==0,"Clock saves and exits");
+   }
+  }
+  [STAThread]public static int Main(string[] args){
    string dir=AppDomain.CurrentDomain.BaseDirectory;
    using(var p=new Plugin()){
     p.Start(@"Docklets\Probe\Probe.dll",Path.Combine(dir,"test.ini"),1,dir);
@@ -32,6 +52,7 @@ partial class Dock {
     p.Send(-1);
     Check(p.child.WaitForExit(3000)&&p.child.ExitCode==0,"Helper shutdown");
    }
+   if(args.Length==1)VerifyClock(args[0],dir);
    return 0;
   }
  }

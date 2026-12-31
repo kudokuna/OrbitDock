@@ -66,6 +66,14 @@ A separate process is not a security sandbox. A module runs as the current user.
 
 The bridge tracks each tile’s screen bounds, dock edge, alignment and visibility. Use **Docklet menu** to invoke a module’s right-click handler. OrbitDock keeps its panel commands in the same context menu. Legacy modules can request attention or suspend magnification while they show a dialog.
 
+### Verify the installed clock
+
+To exercise the original clock on a PC where you already have a trusted RocketDock installation, opt in with the installation path. The check loads that installation's 32-bit RocketClock, waits for two different rendered frames and checks the helper exit code. It puts the test configuration in the temporary test directory.
+
+~~~powershell
+.\tests\bridge.ps1 -Zig C:\Tools\zig\zig.exe -ClockRoot 'C:\Program Files (x86)\RocketDock'
+~~~
+
 ### Verify bridge callbacks
 
 Build the optional bridge, then run the following command in the checkout root.
@@ -93,3 +101,9 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\desktop.ps
 | Day and night scheduling | The test checks both boundaries and an interval crossing midnight. |
 
 The desktop suite also renders the eight built-in themes and checks zoom with scroll overflow at all four edges. It uses a separate profile under the system temporary directory. The icon-library check uses locally installed RocketDock images when available.
+
+## Visual and interaction checks
+
+The desktop suite checks the five hover modes on a five-item panel, then moves the panel to each screen edge and measures the slide to the three-pixel reveal area and back. It also measures zoom near both ends of an overflowing row. The Alt+Tab checks read the extended styles of the visible native window on startup, after hiding and restoring it, while preferences are open, and on all four edges. They do not capture the Windows switcher itself.
+
+The skin test discovers local RocketDock backgrounds. It verifies decoded bitmap slices and renders the panel for each entry. Check the **Installed skins exercised** line in the log. A count of zero means there were no local skins to exercise. To compare against the original, use identical shortcuts, separators, icon size and screen edge, then compare the two panel captures at native resolution. Keep local captures with personal shortcuts outside the public repository.

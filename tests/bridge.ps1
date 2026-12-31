@@ -1,4 +1,4 @@
-param([string]$Zig="zig")
+﻿param([string]$Zig="zig",[string]$ClockRoot="")
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 $dir=New-Item -Type Directory (Join-Path ([IO.Path]::GetTempPath()) ("OrbitBridge-"+[guid]::NewGuid().ToString("N")))
@@ -12,6 +12,6 @@ try{
  if($LASTEXITCODE){throw 'Probe build failed'}
  & "$f\csc.exe" /nologo /platform:x64 /target:exe /main:Dock.BridgeCheck /out:check.exe "/lib:$f\WPF" /r:PresentationFramework.dll,PresentationCore.dll,WindowsBase.dll,System.Xaml.dll,System.Windows.Forms.dll,System.Drawing.dll,Microsoft.VisualBasic.dll @files "$PSScriptRoot\BridgeCheck.cs"
  if($LASTEXITCODE){throw 'Bridge test build failed'}
- & .\check.exe
+ if($ClockRoot){ & .\check.exe $ClockRoot }else{ & .\check.exe }
  if($LASTEXITCODE){throw 'Bridge test failed'}
 }finally{Pop-Location}

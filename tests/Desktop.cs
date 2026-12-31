@@ -115,6 +115,31 @@ partial class Dock {
    Options();preview.Language="en";prefs.Close();Require(!L.English,"Cancel language");
    var originalLayout=cfg.Items.ToList();
    var baseFx=cfg.Fx.Copy();
+   cfg.Fx.AutoHide=false;cfg.Fx.Raise=false;
+   cfg.Fx.SlideMs=80;cfg.Fx.ZoomMs=60;cfg.Fx.Max=88;cfg.Fx.Radius=1;
+   foreach(int position in new[]{0,1,2,3}){
+    cfg.Fx.Side=position;Refresh(false);await Task.Delay(80);
+    Slide(true);await Task.Delay(165);
+    double expectedHide=(position==1||position==2?1:-1)*(unit+bar-3);
+    Require(hidden&&Math.Abs(slide.Y-expectedHide)<.5,"Hide to a three-pixel strip on side "+position);
+    Slide(false);await Task.Delay(165);
+    Require(!hidden&&Math.Abs(slide.Y)<.5,"Reveal from side "+position);
+   }
+   cfg.Fx.Side=0;
+   for(int effect=0;effect<5;effect++){
+    cfg.Fx.Hover=effect;Refresh(false);await Task.Delay(110);
+    var targetTile=(Border)row.Children[2];
+    Zoom(targetTile);await Task.Delay(145);
+    double fullSize=fx.Max+gap,restSize=unit+gap;
+    double near=((Border)row.Children[1]).ActualWidth;
+    double far=((Border)row.Children[0]).ActualWidth;
+    Require(Math.Abs(targetTile.ActualWidth-(effect==0?restSize:fullSize))<1,"Magnification target mode "+effect);
+    Require(effect==2?near>restSize&&near<fullSize:Math.Abs(near-(effect>=3?fullSize:restSize))<1,"Magnification neighbor mode "+effect);
+    Require(Math.Abs(far-(effect==4?fullSize:restSize))<1,"Magnification radius mode "+effect);
+    Zoom(null);await Task.Delay(135);
+    Require(Math.Abs(targetTile.ActualWidth-restSize)<1,"Reset magnification mode "+effect);
+   }
+   cfg.Fx=baseFx.Copy();
    cfg.Fx.FixedWidth=true;cfg.Fx.WidthPct=18;cfg.Fx.Hover=2;cfg.Fx.ZoomMs=85;
    for(int copy=0;copy<3;copy++)cfg.Items.AddRange(originalLayout.Select(it=>it.Copy()));
    foreach(var edge in new[]{0,1,2,3}){
@@ -163,6 +188,17 @@ partial class Dock {
     cfg.Fx.Theme=theme;Refresh(false);await Task.Delay(85);Sample(this,L.T(theme));
     Require(applied==theme&&classic==retro.Contains(theme),"Built-in "+theme);
    }
+   cfg.Fx.Theme=modern[0];Refresh(false);
+   var legacyNames=themes.Where(t=>t.StartsWith(rocketPrefix,StringComparison.Ordinal)).ToArray();
+   foreach(var name in legacyNames){
+    cfg.Fx.Theme=name;Refresh(false);UpdateLayout();
+    bool decoded=panel.parts!=null&&panel.parts.Any(cell=>cell!=null&&cell.PixelWidth>0&&cell.PixelHeight>0);
+    Require(applied==name&&decoded,"Decode installed skin "+name);
+    if(!decoded)continue;
+    var rendered=CaptureDock();
+    Require(rendered.PixelWidth>0&&rendered.PixelHeight>0,"Render installed skin "+name);
+   }
+   Console.WriteLine("Installed skins exercised "+legacyNames.Length);
    cfg.Fx.Theme=modern[0];Refresh(false);
    string skinDir=System.IO.Path.Combine(userSkins,"Local sample");
    Directory.CreateDirectory(skinDir);
