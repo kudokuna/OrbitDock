@@ -65,7 +65,11 @@ partial class Dock {
   string preset;
   if(data.TryGetValue("OrbitDock/Preset",out preset)&&preset=="Starter"&&!data.ContainsKey("OrbitDock/Items"))return Starter();
   var c=Parse<Settings>(data,"Panel");c.Fx=Parse<Effects>(data,"Effects");
-  for(int i=0;i<Count(data,"OrbitDock/Items");i++)c.Items.Add(Parse<Item>(data,"Item."+i));
+  for(int i=0;i<Count(data,"OrbitDock/Items");i++){
+   string tag="Item."+i;
+   if(!data.ContainsKey(tag+"/Name")&&!data.ContainsKey(tag+"/Sep"))throw new InvalidDataException(tag);
+   c.Items.Add(Parse<Item>(data,tag));
+  }
   for(int j=0;j<Count(data,"OrbitDock/Profiles");j++){
    string name="Profile."+j;var l=Parse<Layout>(data,name);
    for(int i=0;i<Count(data,name+"/Items");i++)l.Items.Add(Parse<Item>(data,name+"."+i));
@@ -73,13 +77,69 @@ partial class Dock {
   }
   return c;
  }
- static Settings Load(){
-  if(Portable)return ReadIni(file);
-  using(var f=File.OpenRead(file))return (Settings)xml.Deserialize(f);
+ static void CheckSettings(Settings settings){
+  if(settings==null||settings.Fx==null||settings.Items==null||settings.Layouts==null)
+   throw new InvalidDataException("Incomplete OrbitDock profile.");
+  var f=settings.Fx;
+  if(settings.Size<16||settings.Size>128||f.Side< -1||f.Side>3||f.Max<16||f.Max>256||
+     f.Radius<0||f.Radius>100||f.WidthPct<1||f.WidthPct>100||f.Spacing<0||f.Spacing>256||
+     f.Icons<0||f.Icons>100||f.Glass<0||f.Glass>100||f.StrokeAlpha<0||f.StrokeAlpha>100||
+     f.ShadeAlpha<0||f.ShadeAlpha>100||f.ZoomMs<0||f.SlideMs<0||f.ClickMs<0||
+     f.FontSize<=0||f.FontSize>512||f.Theme==null||f.Dark==null||string.IsNullOrWhiteSpace(f.Font))
+   throw new InvalidDataException("Invalid display settings.");
+  foreach(var color in new[]{f.Ink,f.Stroke,f.Shade}){
+   if(string.IsNullOrWhiteSpace(color))throw new InvalidDataException("Missing label color.");
+   System.Windows.Media.ColorConverter.ConvertFromString(color);
+  }
+  if(settings.Layouts.Any(x=>x==null||x.Items==null)||settings.Items.Concat(settings.Layouts.SelectMany(x=>x.Items)).Any(i=>i==null))
+   throw new InvalidDataException("Invalid item list.");
  }
- static void Persist(Settings c){
-  using(var f=File.Create(file+".tmp")){if(Portable)WriteIni(f,c);else xml.Serialize(f,c);}
-  if(File.Exists(file))File.Replace(file+".tmp",file,file+".bak");else File.Move(file+".tmp",file);
+ static Settings LoadFrom(string path){
+  Settings data;
+  if(Portable)data=ReadIni(path);
+  else using(var f=File.OpenRead(path))data=(Settings)xml.Deserialize(f);
+  CheckSettings(data);
+  return data;
+ }
+ static Settings Load(){return LoadFrom(file);}
+ static Settings OpenProfile(Func<bool,bool,bool> confirm){
+  bool original=File.Exists(file);
+  if(!original&&!File.Exists(file+".bak"))return Initial(clean);
+  if(original){
+   try{return Load();}
+   catch(Exception error){
+    if(error is IOException||error is UnauthorizedAccessException)throw;
+    System.Diagnostics.Debug.WriteLine(error.Message);
+   }
+  }
+  Settings previous=null;
+  if(File.Exists(file+".bak")){
+   try{previous=LoadFrom(file+".bak");}
+   catch(Exception error){System.Diagnostics.Debug.WriteLine(error.Message);}
+  }
+  if(!confirm(original,previous!=null))return null;
+  Settings replacement=previous??Starter();
+  string preserved=file+"."+DateTime.UtcNow.ToString("yyyyMMddHHmmssfff",CultureInfo.InvariantCulture)+".damaged";
+  // Atomically archive the broken file. The known-good .bak remains intact.
+  Persist(replacement,preserved);
+  return replacement;
+ }
+ static bool ConfirmRecovery(bool original,bool usable){
+  if(test)return false;
+  string reason=original?L.T("Не удалось прочесть профиль."):L.T("Основной файл профиля отсутствует.");
+  string next=usable?L.T("Загрузить последнюю рабочую копию?"):L.T("Создать профиль с пятью стандартными значками?");
+  string note=original?L.T("Исходный файл останется рядом с расширением .damaged."):"";
+  return MessageBox.Show(reason+"\n"+file+"\n\n"+next+"\n"+note,"OrbitDock",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes;
+ }
+ static void Persist(Settings c,string backup=null){
+  string stage=file+"."+Guid.NewGuid().ToString("N")+".tmp";
+  try{
+   using(var f=File.Open(stage,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+    if(Portable)WriteIni(f,c);else{xml.Serialize(f,c);f.Flush(true);}
+   }
+   if(File.Exists(file))File.Replace(stage,file,backup??file+".bak");
+   else File.Move(stage,file);
+  }finally{if(File.Exists(stage))File.Delete(stage);}
  }
  bool Save(){
   try{Persist(cfg);return true;}

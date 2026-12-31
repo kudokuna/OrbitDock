@@ -250,7 +250,7 @@ partial class Dock:Window {
   int style=ReadWindowStyle(handle,extended);
   WriteWindowStyle(handle,extended,(style|toolWindow)&~appWindow);
  }
- Dock(){
+ Dock(Settings profile=null){
   Title="OrbitDock";WindowStyle=WindowStyle.None;AllowsTransparency=true;Background=Brushes.Transparent;ShowInTaskbar=false;Topmost=true;
   ResizeMode=ResizeMode.NoResize;ShowActivated=false;Width=1;Height=1;UseLayoutRounding=true;
   row.RenderTransform=scrollAnchor;
@@ -260,7 +260,7 @@ partial class Dock:Window {
   view.PreviewMouseWheel+=(s,e)=>{view.ScrollToHorizontalOffset(view.HorizontalOffset-e.Delta);e.Handled=true;};
   panel=new SkinPanel{Child=view,Padding=new Thickness(10,6,10,6),Background=new LinearGradientBrush(Color.FromArgb(240,42,49,65),Color.FromArgb(245,18,22,31),90),BorderBrush=Paint("#606B88A8"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(17)};
   var surface=new Grid{ClipToBounds=true};surface.Children.Add(panel);Content=surface;panel.MouseRightButtonUp+=(s,e)=>{if(!e.Handled){var m=Menu(null);m.PlacementTarget=panel;m.IsOpen=true;}};InitEffects();InitPlugins();clock.Tick+=(s,e)=>{if(fx.Schedule&&applied!=ThemeAt(DateTime.Now.Hour))Refresh(false);};clock.Start();Closed+=(s,e)=>clock.Stop();
-  cfg=File.Exists(file)?Load():Initial(clean);L.Set(cfg.Fx.Language);
+  cfg=profile??(File.Exists(file)?Load():Initial(clean));L.Set(cfg.Fx.Language);
   Loaded+=(s,e)=>{SetupWindows();SetupMini();Refresh(!File.Exists(file));if(test)Test();};
   Closed+=(s,e)=>{SystemEvents.DisplaySettingsChanged-=Display;};
   SystemEvents.DisplaySettingsChanged+=Display;
@@ -283,7 +283,10 @@ partial class Dock:Window {
   bool first;
   using(var mutex=new System.Threading.Mutex(true,"Local\\OrbitDock.Panel"+(test?".Test":""),out first)){
    if(!first)return;
-   try{var app=new Application();app.Run(new Dock());}
+   try{
+    var selected=OpenProfile(ConfirmRecovery);if(selected==null)return;
+    var app=new Application();app.Run(new Dock(selected));
+   }
    catch(Exception ex){File.WriteAllText(file+".error",ex.ToString());if(!test)MessageBox.Show(ex.Message,"OrbitDock");}
   }
  }

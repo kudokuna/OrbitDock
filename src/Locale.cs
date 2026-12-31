@@ -12,6 +12,11 @@ internal static class L {
   return English&&text!=null&&translations.TryGetValue(text,out value)?value:text;
  }
  static readonly Dictionary<string,string> translations=new Dictionary<string,string>(StringComparer.Ordinal){
+  {"Не удалось прочесть профиль.","OrbitDock could not read your profile."},
+  {"Основной файл профиля отсутствует.","The main profile file is missing."},
+  {"Загрузить последнюю рабочую копию?","Restore the previous valid backup?"},
+  {"Создать профиль с пятью стандартными значками?","Create a profile with five starter shortcuts?"},
+  {"Исходный файл останется рядом с расширением .damaged.","The original file will stay in the same folder with a .damaged extension."},
   {"Импорт из RocketDock…","Import from RocketDock…"},
   {"Импорт из Settings.ini RocketDock…","Import RocketDock Settings.ini…"},
   {"Слишком большой файл профиля.","The profile is too large."},

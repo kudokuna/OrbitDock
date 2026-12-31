@@ -56,7 +56,7 @@ If auto-hide is enabled, move the pointer to the dock edge within its horizontal
 
 Layout profiles store lists of shortcuts. Loading a profile replaces the current list. Use Undo during the same session to return to the previous list.
 
-The default settings file is `%LOCALAPPDATA%\OrbitDock\dock.xml`. Its previous revision is `dock.xml.bak`. Close OrbitDock before restoring a backup. Keep a separate copy of the current file first.
+The default settings file is `%LOCALAPPDATA%\OrbitDock\dock.xml`. Its previous revision is `dock.xml.bak`. If the primary profile is missing or damaged, OrbitDock checks its backup and asks before making changes. Answer No to exit with the files untouched. With a valid backup, Yes restores that revision. If both copies are unreadable, Yes creates the five starter shortcuts. The unreadable original is kept beside its replacement with a timestamp and the .damaged suffix. Close OrbitDock before restoring a backup manually. Keep a separate copy of the current file first.
 
 For a portable setup, enable **Settings.ini** in General and save. Copy the entire program folder to a writable destination. Paths inside it can use the portable root. External applications, local skins and packaged apps must still exist on the destination PC. Turning off portable mode copies the profile back and renames the old INI with a timestamp and a `.disabled` suffix.
 

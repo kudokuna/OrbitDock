@@ -20,9 +20,37 @@ partial class Dock {
   shot.Render(w);
   var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(shot));using(var f=File.Create(name+".png"))enc.Save(f);
  }
+ static void RecoveryChecks(bool portable){
+  string previous=file,before=portableFile;
+  string ext=portable?"Settings.ini":"dock.xml";
+  string label=portable?"INI":"XML";
+  string directory=Directory.CreateDirectory(Path.Combine(home,label)).FullName;
+  try{
+   file=Path.Combine(directory,ext);
+   if(portable)portableFile=file;
+   var baseline=Starter();baseline.Size=48;baseline.Items[0].Name="Saved layout";
+   baseline.Layouts.Add(new Layout{Name="Home",Items=baseline.Items.Select(x=>x.Copy()).ToList()});
+   Persist(baseline);baseline.Size=50;Persist(baseline);
+   string priorVersion=File.ReadAllText(file+".bak");
+   string broken=portable?"[OrbitDock]\nFormat=1\nItems=1\nProfiles=0\n":"<Settings><Items>";
+   File.WriteAllText(file,broken);
+   Require(OpenProfile((exists,valid)=>false)==null&&File.ReadAllText(file)==broken&&Directory.GetFiles(directory,"*.damaged").Length==0,label+" cancel preserves the original");
+   var result=OpenProfile((exists,valid)=>exists&&valid);
+   Require(result!=null&&result.Size==48&&Load().Items[0].Name=="Saved layout"&&Load().Layouts.Single().Items.Count==5,label+" restore saved layout and profiles");
+   Require(File.ReadAllText(file+".bak")==priorVersion&&File.ReadAllText(Directory.GetFiles(directory,"*.damaged").Single())==broken,label+" preserve backup and damaged file separately");
+   File.Delete(file);
+   Require(OpenProfile((exists,valid)=>!exists&&valid).Size==48&&File.Exists(file),label+" recover a missing file");
+   baseline.Fx.Side=99;Persist(baseline);
+   Require(OpenProfile((exists,valid)=>exists&&valid).Fx.Side!=99,label+" reject invalid screen side");
+   File.WriteAllText(file,broken);File.WriteAllText(file+".bak",broken);
+   Require(OpenProfile((exists,valid)=>exists&&!valid).Items.Count==5&&File.ReadAllText(file+".bak")==broken,label+" explicit starter when both profiles are broken");
+   Require(!Directory.GetFiles(directory,"*.tmp").Any(),label+" leave no staged files");
+  }finally{file=previous;portableFile=before;}
+ }
  async void Verify(){
   try{
    monitor.Stop();
+   RecoveryChecks(false);RecoveryChecks(true);
    cfg.Fx.Language="en";L.Set("en");Refresh(false);
    var menu=Menu(null);
    Require((string)((MenuItem)menu.Items[0]).Header=="Add item","English context menu");
